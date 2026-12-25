@@ -1,0 +1,40 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> matchlock@1.0.0 test
+> node --test tests/*.test.mjs && npm --prefix chain test
+
+✔ Only valid positive amounts up to six decimals (1.413559ms)
+✔ Settlement identities over 10201 reserve and donation pairs (16.285886ms)
+✔ Duplicate claims and late deposits (0.388899ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 384.364722
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> chain@1.0.0 test
+> hardhat test
+
+
+
+  MatchVault / Hardhat local FHE simulation
+    ✔ settles 5 against [2] and resists retries (342ms)
+    ✔ settles 500 against [80,120,150] and resists retries (401ms)
+    ✔ settles 500 against [80,120,450] and resists retries (272ms)
+    ✔ settles 500 against [500] and resists retries (215ms)
+    ✔ settles 500 against [] and resists retries (182ms)
+    ✔ settles 0 against [80] and resists retries (273ms)
+    ✔ settles 1 against [1] and resists retries (253ms)
+    ✔ settles 0 against [] and resists retries (187ms)
+    ✔ protects receipts, rejects wrong roles, time, replay and overdraw (197ms)
+
+  Round enrollment
+    ✔ rejects a conflicted or duplicate roster and invalid window (63ms)
+
+
+  10 passing (3s)
+

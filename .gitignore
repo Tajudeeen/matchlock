@@ -1,0 +1,7 @@
+node_modules
+.env*
+dist
+offline
+chain/cache
+chain/artifacts
+chain/fhevmTemp

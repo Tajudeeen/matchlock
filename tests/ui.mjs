@@ -1,0 +1,90 @@
+import portable from "@sparticuz/chromium";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+const server = await preview({
+  preview: { host: "127.0.0.1", port: 4181, strictPort: true },
+});
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || (await portable.executablePath()),
+  args: portable.args,
+});
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(12000);
+  const click = (t) => page.getByText(t, { exact: true }).first().click();
+  const see = (t) => page.getByText(t, { exact: false }).first().waitFor();
+  const fits = async () =>
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+  for (const [width, url] of [
+    [1300, "http://127.0.0.1:4181/"],
+    [360, "http://127.0.0.1:4181/"],
+    [390, pathToFileURL("offline/Matchlock.html").href],
+  ]) {
+    await page.setViewportSize({ width, height: 860 });
+    await page.goto(url);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await see("Give privately");
+    await page.waitForTimeout(950);
+    await fits();
+    await page.screenshot({
+      path: "evidence/home" + width + ".png",
+      fullPage: true,
+    });
+    await click("Try a sample round");
+    await see("Make a sample gift");
+    await fits();
+    await page.getByLabel("Gift amount").fill("0");
+    await click("Review gift");
+    await see("above zero");
+    await page.getByLabel("Gift amount").fill("150");
+    await click("Review gift");
+    await click("Confirm gift");
+    await see("Sample receipt");
+    await click("Close sample round");
+    await click("Close and calculate");
+    await click("Pay beneficiary · 700");
+    await click("Return unused · 150");
+    await see("Refund settled");
+    await page.reload();
+    await see("Payout settled");
+    await page.waitForTimeout(900);
+    await fits();
+    await page.screenshot({
+      path: "evidence/settled" + width + ".png",
+      fullPage: true,
+    });
+    await click("Reset example");
+    await page.locator("dialog button.wide").click();
+    await see("Example restored");
+    await click("Create round");
+    await page.getByLabel("Round name").fill("School books");
+    await page.getByLabel("Sponsor").fill("Alice");
+    await page.getByLabel("Beneficiary").fill("Local school");
+    await page.getByLabel("Matching reserve").fill("20");
+    await click("Create sample round");
+    await see("School books");
+    await page.locator('main a[href="#verify"]').click();
+    await see("Follow the money");
+    await fits();
+    await page.evaluate(() => (location.hash = "testnet"));
+    if (url.startsWith("file:")) await see("Offline walkthrough");
+    else {
+      await click("Connect wallet");
+      await see("Open this page in an EVM wallet");
+    }
+    console.log(width, "passed");
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+  await server.close();
+}

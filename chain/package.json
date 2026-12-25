@@ -1,0 +1,24 @@
+{
+  "name": "chain",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat compile"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@fhevm/hardhat-plugin": "^0.4.2",
+    "@openzeppelin/confidential-contracts": "^0.5.3",
+    "ethers": "^6.18.0",
+    "hardhat": "^2.30.0",
+    "solc": "^0.8.30"
+  }
+}

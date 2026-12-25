@@ -1,0 +1,5 @@
+Chain 97 block 150543016
+symbol cUSDCMock
+decimals 6
+setOperator 
+eth_call deployment simulation returned 4666 bytes. No transaction broadcast.

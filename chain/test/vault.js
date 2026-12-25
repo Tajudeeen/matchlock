@@ -1,0 +1,121 @@
+const assert = require("node:assert/strict");
+const { ethers, fhevm, network } = require("hardhat");
+const { FhevmType } = require("@fhevm/hardhat-plugin");
+const send = async (tx) => (await tx).wait();
+const advance = async (t) => {
+  await network.provider.send("evm_setNextBlockTimestamp", [t]);
+  await network.provider.send("evm_mine");
+};
+describe("MatchVault / Hardhat local FHE simulation", function () {
+  let asset, v, s, b, d, x, t, donors;
+  const read = async (handle, signer, contract = v) =>
+    fhevm.userDecryptEuint(
+      FhevmType.euint64,
+      await handle,
+      contract.target,
+      signer,
+    );
+  const deposit = async (user, n, nonce = 0) => {
+    const { handles, inputProof } = await fhevm
+      .createEncryptedInput(v.target, user.address)
+      .add64(n)
+      .encrypt();
+    return send(v.connect(user).deposit(handles[0], inputProof, nonce));
+  };
+  beforeEach(async () => {
+    [s, b, d, x, ...donors] = await ethers.getSigners();
+    donors = [d, ...donors.slice(0, 2)];
+    asset = await ethers.deployContract("LocalAsset");
+    await asset.waitForDeployment();
+    t = (await ethers.provider.getBlock("latest")).timestamp + 80;
+    v = await ethers.deployContract("MatchVault", [
+      asset.target,
+      b.address,
+      donors.map((u) => u.address),
+      t,
+      t + 100,
+    ]);
+    await v.waitForDeployment();
+    for (const u of [s, ...donors]) {
+      await send(asset.mint(u.address, 1000));
+      await send(asset.connect(u).setOperator(v.target, t + 100));
+    }
+  });
+  for (const [r, g] of [
+    [5, [2]],
+    [500, [80, 120, 150]],
+    [500, [80, 120, 450]],
+    [500, [500]],
+    [500, []],
+    [0, [80]],
+    [1, [1]],
+    [0, []],
+  ]) {
+    it(
+      "settles " + r + " against [" + g + "] and resists retries",
+      async () => {
+        if (r) await deposit(s, r);
+        await advance(t);
+        for (const [i, n] of g.entries()) await deposit(donors[i], n);
+        await advance(t + 100);
+        await send(v.connect(x).finalize());
+        const total = g.reduce((a, c) => a + c, 0),
+          m = Math.min(total, r);
+        assert.equal(await read(v.due(), b), BigInt(total + m));
+        assert.equal(await read(v.unused(), s), BigInt(r - m));
+        for (const refund of [true, false, false, true])
+          await send(v.connect(x).claim(refund));
+        assert.equal(
+          await read(asset.confidentialBalanceOf(b.address), b, asset),
+          BigInt(total + m),
+        );
+        assert.equal(
+          await read(asset.confidentialBalanceOf(s.address), s, asset),
+          BigInt(1000 - m),
+        );
+        assert.equal(await read(v.due(), b), 0n);
+        assert.equal(await read(v.unused(), s), 0n);
+        await assert.rejects(v.finalize(), /not closable/);
+      },
+    );
+  }
+  it("protects receipts, rejects wrong roles, time, replay and overdraw", async () => {
+    await assert.rejects(deposit(d, 1), /role or time/);
+    await deposit(s, 100);
+    await assert.rejects(v.finalize(), /not closable/);
+    await assert.rejects(v.claim(false), /open/);
+    await advance(t);
+    for (const u of [s, b, x])
+      await assert.rejects(deposit(u, 1), /role or time/);
+    await deposit(d, 50);
+    await assert.rejects(deposit(d, 50), /replayed/);
+    assert.equal(await read(v.receipt(d.address, 0), d), 50n);
+    await assert.rejects(read(v.receipt(d.address, 0), x));
+    await deposit(d, 1001, 1);
+    assert.equal(await read(v.receipt(d.address, 1), d), 0n);
+    await advance(t + 100);
+    await assert.rejects(deposit(d, 1, 2), /role or time/);
+    await send(v.finalize());
+    assert.equal(await read(v.due(), b), 100n);
+    assert.equal(await read(v.unused(), s), 50n);
+  });
+});
+describe("Round enrollment", function () {
+  it("rejects a conflicted or duplicate roster and invalid window", async () => {
+    const [s, b, d] = await ethers.getSigners();
+    const a = await ethers.deployContract("LocalAsset");
+    await a.waitForDeployment();
+    const t = (await ethers.provider.getBlock("latest")).timestamp + 60;
+    const deploy = (list, end = t + 100) =>
+      ethers.deployContract("MatchVault", [a.target, b.address, list, t, end]);
+    for (const bad of [
+      [d.address, d.address],
+      [b.address],
+      [s.address],
+      [ethers.ZeroAddress],
+    ])
+      await assert.rejects(deploy(bad), /roster/);
+    await assert.rejects(deploy([]), /size/);
+    await assert.rejects(deploy([d.address], t), /dates/);
+  });
+});

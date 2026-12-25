@@ -1,0 +1,67 @@
+export type Entry = { name: string; value: string };
+export type Round = {
+  name: string;
+  goal: string;
+  sponsor: string;
+  beneficiary: string;
+  reserve: string;
+  gifts: Entry[];
+  closed: boolean;
+  paid: boolean;
+  returned: boolean;
+  deadline: number;
+};
+export const parse = (v: string) => {
+  if (!/^\d{1,12}(\.\d{1,6})?$/.test(v))
+    throw Error("Use a positive number with up to six decimal places.");
+  const [a, b = ""] = v.split(".");
+  const units = BigInt(a) * 1000000n + BigInt(b.padEnd(6, "0"));
+  if (units <= 0n) throw Error("Enter an amount above zero.");
+  return units;
+};
+export function fmt(n: bigint) {
+  const frac = (n % 1000000n).toString().padStart(6, "0").replace(/0+$/, "");
+  return (n / 1000000n).toLocaleString("en-US") + (frac ? "." + frac : "");
+}
+export function amounts(r: Round) {
+  const gifts = r.gifts.reduce((a, g) => a + parse(g.value), 0n);
+  const reserve = parse(r.reserve),
+    match = reserve < gifts ? reserve : gifts;
+  return {
+    reserve,
+    gifts,
+    match,
+    payout: gifts + match,
+    refund: reserve - match,
+  };
+}
+export function sample(): Round {
+  return {
+    name: "Open Library Fund",
+    goal: "Help stock local reading rooms with books, solar lamps and learning materials.",
+    sponsor: "Grove Foundation",
+    beneficiary: "Open Library Fund",
+    reserve: "500",
+    gifts: [
+      { name: "Donor A", value: "80" },
+      { name: "Donor B", value: "120" },
+    ],
+    closed: false,
+    paid: false,
+    returned: false,
+    deadline: Date.now() + 7 * 86400000,
+  };
+}
+export type Action =
+  { kind: "gift"; value: string } | { kind: "close" | "paid" | "returned" };
+export function update(r: Round, a: Action): Round {
+  if (a.kind === "gift") {
+    if (r.closed || Date.now() >= r.deadline) throw Error("Round has ended.");
+    parse(a.value);
+    return { ...r, gifts: [...r.gifts, { name: "You", value: a.value }] };
+  }
+  if (a.kind === "close") return { ...r, closed: true };
+  if (!r.closed) throw Error("Close the round first.");
+  if (r[a.kind]) throw Error("Already settled.");
+  return { ...r, [a.kind]: true };
+}

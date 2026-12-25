@@ -1,0 +1,685 @@
+import { useEffect, useState, lazy, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowRight,
+  ShieldCheck,
+  LockKeyhole,
+  ArrowUpRight,
+  Plus,
+  Eye,
+  EyeOff,
+  BookOpen,
+  Wallet,
+  HandHeart,
+  Scale,
+  RotateCcw,
+  Menu,
+  X,
+} from "lucide-react";
+import "@fontsource-variable/dm-sans/index.css";
+import "@fontsource-variable/manrope/index.css";
+import "./style.css";
+import {
+  amounts,
+  fmt,
+  parse,
+  sample,
+  update,
+  type Round,
+  type Action,
+} from "./domain";
+import { Landscape } from "./Landscape";
+import { Dialog, Note, LinkOut } from "./common";
+const Lab =
+  import.meta.env.MODE === "offline"
+    ? (_: { address?: string }) => (
+        <section className="intro">
+          <h1>Offline walkthrough</h1>
+          <p>
+            Wallet actions are disabled in this file. Run the full source
+            package to open the experimental BSC workspace.
+          </p>
+          <a href="#round">Explore the sample round →</a>
+        </section>
+      )
+    : lazy(() => import("./Lab"));
+const store = "ml-example-v1";
+function read() {
+  try {
+    return JSON.parse(localStorage.getItem(store) || "null") as Round | null;
+  } catch {
+    return null;
+  }
+}
+const demo = "Fictional balances · Stored on this device only";
+function App() {
+  const [route, setRoute] = useState(location.hash.slice(1) || "home"),
+    [menu, setMenu] = useState(false);
+  const [round, setRound] = useState(() => read() || sample());
+  function save(r: Round) {
+    setRound(r);
+    try {
+      localStorage.setItem(store, JSON.stringify(r));
+    } catch {
+      /* memory only */
+    }
+  }
+  useEffect(() => {
+    const change = () => {
+      setRoute(location.hash.slice(1) || "home");
+      setMenu(false);
+      window.scrollTo(0, 0);
+    };
+    addEventListener("hashchange", change);
+    const s = document.querySelector("#splash") as HTMLElement;
+    s.classList.add("dismiss");
+    return () => removeEventListener("hashchange", change);
+  }, []);
+  return (
+    <>
+      <header>
+        <div className="wrap row bar">
+          <a className="brand" href="#home">
+            <img width="39" height="39" src="./mark.svg" alt="" />
+            Matchlock
+          </a>
+          <nav className={menu ? "shown" : ""}>
+            {[
+              ["home", "Overview"],
+              ["round", "Sample round"],
+              ["verify", "Verification"],
+              ["evidence", "Evidence"],
+              ["testnet", "BSC testnet"],
+            ].map(([p, name]) => (
+              <a
+                key={p}
+                className={route === p ? "active" : ""}
+                onClick={() => setMenu(false)}
+                href={"#" + p}
+              >
+                {name}
+              </a>
+            ))}
+          </nav>
+          <div className="actions">
+            <a className="test" href="#testnet">
+              <span className="dot" />
+              BSC testnet
+              <ArrowUpRight size={15} />
+            </a>
+            <a className="btn small" href="#create">
+              <Plus size={17} /> Create round
+            </a>
+            <button
+              aria-label="Menu"
+              className="icon mobile"
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="wrap">
+        {route === "round" ? (
+          <Workspace r={round} save={save} />
+        ) : route === "create" ? (
+          <Create save={save} />
+        ) : route === "verify" ? (
+          <Verify r={round} />
+        ) : route === "evidence" ? (
+          <Evidence />
+        ) : route.startsWith("testnet") ? (
+          <Suspense fallback={<p>Loading testnet tools…</p>}>
+            <Lab key={route} address={route.split("/")[1]} />
+          </Suspense>
+        ) : (
+          <Home />
+        )}
+      </main>
+      <footer className="wrap row">
+        <a href="#home" className="brand">
+          <img width="26" alt="" src="./mark.svg" />
+          Matchlock
+        </a>
+        <span>Test assets only · No real donations</span>
+        <a href="#evidence">
+          Research & limits <ArrowUpRight size={15} />
+        </a>
+      </footer>
+    </>
+  );
+}
+function Home() {
+  return (
+    <>
+      <section className="hero">
+        <Landscape />
+        <div className="copy">
+          <div className="eyebrow">
+            <LockKeyhole size={15} /> Confidential matching
+          </div>
+          <h1>
+            Give privately.
+            <br />
+            <em>Double the impact.</em>
+          </h1>
+          <p>
+            Match every eligible gift up to a sponsor’s limit, without
+            publishing individual donation amounts.
+          </p>
+          <div className="actions">
+            <a href="#round" className="btn">
+              Try a sample round <ArrowRight size={18} />
+            </a>
+            <a className="btn ghost" href="#create">
+              Create round
+            </a>
+          </div>
+          <small>Explore the sample without a wallet.</small>
+        </div>
+      </section>
+      <section className="how">
+        <div className="row">
+          <h2>How matching works</h2>
+          <a href="#verify">
+            Verify the math <ArrowUpRight size={17} />
+          </a>
+        </div>
+        <div className="cards">
+          {(
+            [
+              [
+                Wallet,
+                "Fund a reserve",
+                "A sponsor sets aside funds and chooses a beneficiary, eligible wallets and a deadline.",
+              ],
+              [
+                HandHeart,
+                "Give privately",
+                "Approved donors contribute confidential tokens. Each eligible unit earns up to one matching unit.",
+              ],
+              [
+                Scale,
+                "Settle once",
+                "The vault calculates the match, pays the beneficiary and returns unused funds to the sponsor.",
+              ],
+            ] as const
+          ).map(([Icon, title, body], i) => (
+            <article className="card" key={title}>
+              <div className="row">
+                <i>
+                  <Icon />
+                </i>
+                <span className="num">0{i + 1}</span>
+              </div>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <div className="band row">
+        <div>
+          <div className="eyebrow">Field notes</div>
+          <h2>How much does a sponsor owe?</h2>
+          <p>
+            Read the reports behind Matchlock and the limits of our approach.
+          </p>
+        </div>
+        <a className="btn ghost" href="#evidence">
+          Read the evidence <BookOpen size={17} />
+        </a>
+      </div>
+    </>
+  );
+}
+function Intro({
+  tag,
+  title,
+  body,
+}: {
+  tag: string;
+  title: string;
+  body: string;
+}) {
+  return (
+    <div className="intro">
+      <div className="eyebrow">{tag}</div>
+      <h1>{title}</h1>
+      <p>{body}</p>
+    </div>
+  );
+}
+function Create({ save }: { save: (r: Round) => void }) {
+  const [error, set] = useState("");
+  return (
+    <div className="slim">
+      <Intro
+        tag="New campaign"
+        title="Create a round"
+        body="Rehearse a round with fictional funds, or use the experimental testnet workspace."
+      />
+      <div className="card">
+        <div className="row">
+          <h3>Local simulation</h3>
+          <a href="#testnet">
+            Use testnet <ArrowUpRight size={16} />
+          </a>
+        </div>
+        <p>
+          You'll play all three roles. Creating a round replaces the current
+          local example.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget),
+              get = (k: string) => String(data.get(k)).trim();
+            try {
+              const reserve = get("reserve");
+              parse(reserve);
+              if (!get("name") || !get("sponsor") || !get("beneficiary"))
+                throw Error("Complete all fields.");
+              save({
+                name: get("name"),
+                sponsor: get("sponsor"),
+                beneficiary: get("beneficiary"),
+                reserve,
+                deadline: Date.now() + Number(get("days")) * 86400000,
+                closed: false,
+                returned: false,
+                paid: false,
+                gifts: [],
+                goal: "Every eligible gift is matched up to the funded reserve.",
+              });
+              location.hash = "round";
+            } catch (e) {
+              set((e as Error).message);
+            }
+          }}
+        >
+          {["name", "sponsor", "beneficiary", "reserve", "days"].map(
+            (name, i) => (
+              <label key={name}>
+                {
+                  [
+                    "Round name",
+                    "Sponsor",
+                    "Beneficiary",
+                    "Matching reserve · test units",
+                    "Duration · days",
+                  ][i]
+                }
+                <input
+                  required
+                  name={name}
+                  maxLength={60}
+                  placeholder={
+                    [
+                      "Community library",
+                      "Grove Foundation",
+                      "Local reading room",
+                      "500",
+                      "7",
+                    ][i]
+                  }
+                  type={i === 4 ? "number" : "text"}
+                  min="1"
+                  max="365"
+                  defaultValue={i === 4 ? 7 : undefined}
+                />
+              </label>
+            ),
+          )}
+          <Note>1:1 matching · One beneficiary · Local example only</Note>
+          {error && <p role="alert">{error}</p>}
+          <button className="wide">
+            Create sample round <ArrowRight size={18} />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+function Workspace({ r, save }: { r: Round; save: (r: Round) => void }) {
+  const [value, setValue] = useState("150"),
+    [modal, setModal] = useState(""),
+    [err, setError] = useState(""),
+    [show, toggle] = useState(false),
+    [message, setMessage] = useState("");
+  const a = amounts(r),
+    close = () => setModal("");
+  const act = (action: Action, msg: string) => {
+    try {
+      save(update(r, action));
+      setMessage(msg);
+      close();
+      toggle(false);
+    } catch (e) {
+      setError((e as Error).message);
+      close();
+    }
+  };
+  return (
+    <>
+      <Intro tag="Sample round · simulation" title={r.name} body={r.goal} />
+      <div className="layout">
+        <div>
+          <div className="card">
+            <div className="row">
+              <h2>Round details</h2>
+              <span className="pill">
+                {r.closed
+                  ? r.paid && r.returned
+                    ? "Settled"
+                    : "Closed"
+                  : "Open"}
+              </span>
+            </div>
+            {Object.entries({
+              Sponsor: r.sponsor,
+              Beneficiary: r.beneficiary,
+              "Match rate": "1 : 1",
+              "Sample reserve": fmt(a.reserve) + " units",
+              Deadline: new Date(r.deadline).toLocaleDateString(),
+            }).map(([k, v]) => (
+              <div key={k} className="line">
+                <span>{k}</span>
+                <strong>{v}</strong>
+              </div>
+            ))}
+            <div className="row space">
+              <h3>Gifts ({r.gifts.length})</h3>
+              <button className="link" onClick={() => toggle(!show)}>
+                {show ? <EyeOff size={17} /> : <Eye size={17} />}
+                {show ? "Hide" : "Reveal sample"}
+              </button>
+            </div>
+            {r.gifts.map((g, i) => (
+              <div className="line" key={i}>
+                <span>{g.name}</span>
+                {show ? (
+                  fmt(parse(g.value)) + " units"
+                ) : (
+                  <b>
+                    <LockKeyhole size={14} /> ••••••
+                  </b>
+                )}
+              </div>
+            ))}
+            {!r.gifts.length && <p>No sample gifts yet.</p>}
+            <small>{demo}. Masking here is visual only.</small>
+          </div>
+          <div className="row space">
+            <button className="link" onClick={() => setModal("reset")}>
+              <RotateCcw size={16} />
+              Reset example
+            </button>
+            <a href="#verify">
+              Verification <ArrowRight size={15} />
+            </a>
+          </div>
+        </div>
+        <aside>
+          <div className="card">
+            {!r.closed ? (
+              <>
+                <h2>Make a sample gift</h2>
+                <p>
+                  Act as an eligible donor. The full gift goes to{" "}
+                  {r.beneficiary} even if the reserve runs out.
+                </p>
+                <label>
+                  Gift amount · test units
+                  <input
+                    value={value}
+                    inputMode="decimal"
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                </label>
+                <div className="actions">
+                  {[50, 150, 500].map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => setValue("" + n)}
+                      className="ghost small"
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className="wide"
+                  onClick={() => {
+                    try {
+                      parse(value);
+                      setError("");
+                      setModal("give");
+                    } catch (e) {
+                      setError((e as Error).message);
+                    }
+                  }}
+                >
+                  Review gift <ArrowRight size={18} />
+                </button>
+                <hr />
+                <h3>Ready to settle?</h3>
+                <p>
+                  Skip to the deadline to see how the match and refund work.
+                </p>
+                <button
+                  className="ghost wide"
+                  onClick={() => setModal("close")}
+                >
+                  Close sample round
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>Closing statement</h2>
+                <p>Sample totals visible for this walkthrough.</p>
+                {Object.entries({
+                  Gifts: a.gifts,
+                  "Earned match": a.match,
+                  "Beneficiary payout": a.payout,
+                  "Sponsor refund": a.refund,
+                }).map(([k, v]) => (
+                  <div className="line" key={k}>
+                    {k}
+                    <strong>{fmt(v)}</strong>
+                  </div>
+                ))}
+                <button
+                  className="wide"
+                  disabled={r.paid}
+                  onClick={() =>
+                    act(
+                      { kind: "paid" },
+                      "Beneficiary claim settled in the simulation.",
+                    )
+                  }
+                >
+                  {r.paid
+                    ? "Payout settled ✓"
+                    : "Pay beneficiary · " + fmt(a.payout)}
+                </button>
+                <button
+                  className="wide ghost"
+                  disabled={r.returned}
+                  onClick={() =>
+                    act(
+                      { kind: "returned" },
+                      "Refund step completed in the simulation.",
+                    )
+                  }
+                >
+                  {r.returned
+                    ? "Refund settled ✓"
+                    : "Return unused · " + fmt(a.refund)}
+                </button>
+              </>
+            )}
+            {err && <p role="alert">{err}</p>}
+            {message && (
+              <div role="status" className="note">
+                {message}
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+      {modal && (
+        <Dialog
+          close={close}
+          title={
+            modal === "give"
+              ? "Confirm sample gift"
+              : modal === "close"
+                ? "Close this round?"
+                : "Replace this example?"
+          }
+        >
+          <p>
+            {modal === "give"
+              ? "Give " +
+                value +
+                " fictional units to " +
+                r.beneficiary +
+                ". No wallet or real funds involved."
+              : modal === "close"
+                ? "Freeze the amounts and stop accepting gifts. You can still complete both payments."
+                : "Restore the original Open Library Fund example and discard your local changes."}
+          </p>
+          <button
+            className="wide"
+            onClick={() => {
+              if (modal === "give")
+                act(
+                  { kind: "gift", value },
+                  "Sample receipt · " + value + " units added.",
+                );
+              else if (modal === "close")
+                act({ kind: "close" }, "Match frozen.");
+              else {
+                save(sample());
+                close();
+                setMessage("Example restored.");
+                toggle(false);
+                setError("");
+              }
+            }}
+          >
+            {modal === "give"
+              ? "Confirm gift"
+              : modal === "close"
+                ? "Close and calculate"
+                : "Reset example"}
+          </button>
+        </Dialog>
+      )}
+    </>
+  );
+}
+function Verify({ r }: { r: Round }) {
+  const a = amounts(r);
+  return (
+    <>
+      <Intro
+        tag="Verification"
+        title="Follow the money"
+        body="Inspect your local example. These calculations use fictional balances and do not certify a live deployment."
+      />
+      <div className="layout">
+        <div className="card">
+          <h2>{r.name}</h2>
+          <p>{r.closed ? "Final" : "Projected"} sample statement</p>
+          {Object.entries({
+            "Actual gifts in example": fmt(a.gifts),
+            Reserve: fmt(a.reserve),
+            "Match · smaller of the two": fmt(a.match),
+            "Gifts + match": fmt(a.payout),
+            "Reserve − match": fmt(a.refund),
+            "Total accounted for": fmt(a.payout + a.refund),
+          }).map(([k, v]) => (
+            <div className="line" key={k}>
+              {k}
+              <b>{v}</b>
+            </div>
+          ))}
+          <p>
+            These figures are visible only in this local simulation. Testnet
+            running totals remain encrypted.
+          </p>
+          <a href="#round">
+            Back to sample round <ArrowRight size={16} />
+          </a>
+        </div>
+        <div className="card">
+          <ShieldCheck />
+          <h2>What was tested?</h2>
+          <h3>Local contract simulation</h3>
+          <p>
+            Hardhat tests covered cap limits, excess requests, duplicate claims
+            and restricted receipt access using simulated FHE.
+          </p>
+          <h3>BSC testnet</h3>
+          <p>
+            Token metadata checked. Live settlement, decryption and security
+            review remain unverified.
+          </p>
+          <a href="#testnet">
+            Testnet workspace <ArrowUpRight size={16} />
+          </a>
+        </div>
+      </div>
+    </>
+  );
+}
+function Evidence() {
+  return (
+    <div className="slim">
+      <Intro
+        tag="Research & limits"
+        title="Why matching is hard"
+        body="Two documented examples informed the design. Neither organization is a Matchlock partner."
+      />
+      <article className="card">
+        <div className="eyebrow">May 2020 · Zcash community</div>
+        <h2>What does the sponsor owe?</h2>
+        <p>
+          A sponsor offering up to 100 ZEC in matching needed the organizer’s
+          totals and asked how to exclude other matching payments. Publishing a
+          viewing key raised privacy concerns.
+        </p>
+        <LinkOut href="https://forum.zcashcommunity.com/t/36457/12">
+          Read the sponsor’s question
+        </LinkOut>
+      </article>
+      <article className="card">
+        <div className="eyebrow">2026 · Funding the Commons</div>
+        <h2>Direct gifts and matches got mixed up</h2>
+        <p>
+          Some projects initially received wrong amounts. The organizers
+          corrected all payments. This campaign used quadratic funding.
+          Matchlock tests a simpler one-to-one rule.
+        </p>
+        <LinkOut href="https://www.fundingthecommons.io/funding-internet-freedom/">
+          Read the retrospective · Section 7
+        </LinkOut>
+      </article>
+      <article className="card">
+        <h2>What stays visible?</h2>
+        <p>
+          Wallet addresses, participation, timing and public token wrapping can
+          reveal information. A single donor’s amount may be inferred from
+          settlement. Approved wallets do not prove independent identities.
+        </p>
+        <a href="#round" className="btn">
+          Explore a fictional round <ArrowRight size={16} />
+        </a>
+      </article>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

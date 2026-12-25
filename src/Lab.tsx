@@ -1,0 +1,592 @@
+import { useEffect, useState } from "react";
+import {
+  BrowserProvider,
+  Contract,
+  ContractFactory,
+  getAddress,
+  ZeroHash,
+  ZeroAddress,
+  type ContractTransactionResponse,
+} from "ethers";
+import { Note, LinkOut, Dialog } from "./common";
+import vault from "./vault.json";
+import { parse, fmt } from "./domain";
+const token = "0xbD875FBC6048461f703691793049Da082CeF9e78";
+const tokenAbi = [
+  "function setOperator(address,uint48)",
+  "function decimals() view returns(uint8)",
+  "function symbol() view returns(string)",
+];
+const etherscan = "https://testnet.bscscan.com/";
+type Session = {
+  account: string;
+  provider: BrowserProvider;
+  asset: Contract;
+  round?: Contract;
+  owner?: string;
+  to?: string;
+  start?: number;
+  end?: number;
+  eligible?: boolean;
+  phase?: string;
+  n?: bigint;
+};
+const eth = () => (window as any).ethereum;
+const now = async (p: BrowserProvider) =>
+  (await p.getBlock("latest"))!.timestamp;
+const recentKey = "ml-deployment";
+const pendingKey = "ml-pending";
+const txlink = (hash: string) => (
+  <LinkOut href={etherscan + "tx/" + hash}>View transaction</LinkOut>
+);
+export default function Lab({ address: hash }: { address?: string }) {
+  const [session, setSession] = useState<Session>(),
+    [busy, setBusy] = useState(""),
+    [error, setError] = useState(""),
+    [status, setStatus] = useState(""),
+    [amount, setAmount] = useState(""),
+    [result, reveal] = useState(""),
+    [tx, setTx] = useState(""),
+    [confirm, review] = useState(""),
+    [pending, setPending] = useState(localStorage.getItem(pendingKey) || "");
+  const [to, setTo] = useState(""),
+    [list, setList] = useState(""),
+    [delay, setDelay] = useState("15"),
+    [duration, setDuration] = useState("30"),
+    [index, setIndex] = useState("");
+  const s = session,
+    r = s?.round,
+    owner = s?.owner === s?.account,
+    recipient = s?.account === s?.to;
+  const latest = localStorage.getItem(recentKey);
+  useEffect(() => {
+    const clear = () => location.reload();
+    eth()?.on?.("accountsChanged", clear);
+    eth()?.on?.("chainChanged", clear);
+    return () => {
+      eth()?.removeListener?.("accountsChanged", clear);
+      eth()?.removeListener?.("chainChanged", clear);
+    };
+  }, []);
+  async function run(fn: () => Promise<void>) {
+    setError("");
+    setStatus("");
+    setBusy("Checking wallet…");
+    reveal("");
+    try {
+      await fn();
+    } catch (e: any) {
+      setError(
+        e.code === 4001 || e.code === "ACTION_REJECTED"
+          ? "Request declined. Check your wallet before retrying."
+          : e.code
+            ? "Could not verify this step. Check the network, wallet permissions and transaction history before retrying."
+            : e.message?.slice(0, 200) ||
+              "Action failed. Refresh before retrying.",
+      );
+    } finally {
+      setBusy("");
+    }
+  }
+  async function connect() {
+    if (!eth())
+      throw Error(
+        "Open this page in an EVM wallet browser or install an injected wallet. The sample round works without a wallet.",
+      );
+    if (Number(await eth().request({ method: "eth_chainId" })) !== 97) {
+      await eth().request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: "0x61" }],
+      });
+    }
+    await eth().request({ method: "eth_requestAccounts" });
+    const provider = new BrowserProvider(eth()),
+      signer = await provider.getSigner();
+    if ((await provider.getNetwork()).chainId !== 97n)
+      throw Error("Choose BSC testnet (97).");
+    const asset = new Contract(token, tokenAbi, signer);
+    if (
+      (await asset.decimals()) !== 6n ||
+      (await asset.symbol()) !== "cUSDCMock"
+    )
+      throw Error("Unexpected asset. Stop.");
+    const next: Session = { provider, account: signer.address, asset };
+    if (hash) {
+      if (!/^0x[a-fA-F0-9]{64}$/.test(hash))
+        throw Error("Invalid deployment transaction. Open the original link.");
+      const [deploy, receipt] = await Promise.all([
+        provider.getTransaction(hash),
+        provider.getTransactionReceipt(hash),
+      ]);
+      if (
+        !deploy ||
+        deploy.to ||
+        !receipt?.contractAddress ||
+        receipt.status !== 1 ||
+        !deploy.data.startsWith(vault.bytecode)
+      )
+        throw Error(
+          "Cannot verify this vault against this build. Do not sign.",
+        );
+      const round = new Contract(receipt.contractAddress, vault.abi, signer);
+      if (getAddress(await round.asset()) !== token)
+        throw Error("Asset mismatch.");
+      const [a, b, start, end, eligible, n, frozen, time] = await Promise.all([
+        round.sponsor(),
+        round.beneficiary(),
+        round.start(),
+        round.end(),
+        round.eligible(signer.address),
+        round.next(signer.address),
+        round.finalized(),
+        now(provider),
+      ]);
+      Object.assign(next, {
+        round,
+        owner: a,
+        to: b,
+        start: Number(start),
+        end: Number(end),
+        eligible,
+        n,
+        phase: frozen
+          ? "Finalized"
+          : time < start
+            ? "Funding"
+            : time < end
+              ? "Open"
+              : "Ready to close",
+      });
+      setIndex(n ? String(n - 1n) : "");
+    }
+    setSession(next);
+  }
+  async function track(t: ContractTransactionResponse, deployment = false) {
+    const key = (deployment ? "new:" : "tx:") + t.hash;
+    setTx(t.hash);
+    setPending(key);
+    localStorage.setItem(pendingKey, key);
+    setBusy("Broadcast. Waiting for confirmation…");
+    const receipt = await t.wait(1, 90000);
+    if (!receipt?.status) throw Error("Not confirmed. Check the transaction.");
+    await complete(key);
+  }
+  async function complete(key: string) {
+    localStorage.removeItem(pendingKey);
+    setPending("");
+    if (key.startsWith("new:")) {
+      localStorage.setItem(recentKey, key.slice(4));
+      location.hash = "testnet/" + key.slice(4);
+      return;
+    }
+    await connect();
+    setAmount("");
+    setStatus(
+      "Transaction confirmed. Reveal the encrypted receipt or remaining balance to verify movement.",
+    );
+  }
+  async function check() {
+    const receipt = await s!.provider.getTransactionReceipt(
+      pending.split(":")[1],
+    );
+    if (!receipt)
+      throw Error(
+        "Transaction not found or pending. Check your wallet and explorer. Do not resend.",
+      );
+    if (receipt.status === 0) {
+      localStorage.removeItem(pendingKey);
+      setPending("");
+      throw Error("Transaction reverted. Refresh before retrying.");
+    }
+    await complete(pending);
+  }
+  async function act(kind: string) {
+    review("");
+    if (!s || pending) throw Error("Resolve pending transactions first.");
+    const time = await now(s.provider);
+    if (Number(await eth().request({ method: "eth_chainId" })) !== 97)
+      throw Error("Wrong chain.");
+    setBusy("Review the request in your wallet…");
+    if (kind === "Deploy") {
+      const donors = list
+        .split(/[\s,]+/)
+        .filter(Boolean)
+        .map((x) => getAddress(x));
+      const recipient = getAddress(to.trim());
+      if (
+        [s.account, ZeroAddress, token].includes(recipient) ||
+        !donors.length ||
+        donors.length > 50 ||
+        new Set(donors).size !== donors.length ||
+        donors.some((x) =>
+          [recipient, s.account, ZeroAddress, token].includes(x),
+        )
+      )
+        throw Error(
+          "Use distinct sponsor, beneficiary and 1–50 approved wallets.",
+        );
+      const start = time + Number(delay) * 60;
+      const factory = new ContractFactory(
+        vault.abi,
+        vault.bytecode,
+        await s.provider.getSigner(s.account),
+      );
+      const deployed = await factory.deploy(
+        token,
+        recipient,
+        donors,
+        start,
+        start + Number(duration) * 60,
+      );
+      return track(deployed.deploymentTransaction()!, true);
+    }
+    if (!r) throw Error("Missing vault");
+    if (kind === "Authorize" || kind === "Revoke")
+      return track(
+        await s.asset.setOperator(
+          r.target,
+          kind === "Revoke"
+            ? 0
+            : Math.min(time + 600, owner ? s.start! : s.end!),
+        ),
+      );
+    if (kind === "Finalize") return track(await r.finalize());
+    if (kind === "Pay beneficiary" || kind === "Return reserve")
+      return track(await r.claim(kind === "Return reserve"));
+    if (kind !== "Deposit") throw Error("Unknown action");
+    const n = parse(amount);
+    const sdk = (await import("./privacy")).makeSDK(eth());
+    try {
+      setBusy("Encrypting on this device…");
+      const { encryptedValues, inputProof } = await sdk.encrypt({
+        values: [{ type: "euint64", value: n }],
+        userAddress: s.account as `0x${string}`,
+        contractAddress: r.target as `0x${string}`,
+      });
+      setBusy("Sign the encrypted deposit…");
+      await track(await r.deposit(encryptedValues[0], inputProof, s.n));
+    } finally {
+      sdk.terminate();
+    }
+  }
+  async function unlock(kind: string) {
+    if (!s || !r) return;
+    const handle =
+      kind === "receipt"
+        ? await r.receipt(s.account, BigInt(index))
+        : await r[kind]();
+    if (handle === ZeroHash)
+      throw Error("No receipt or balance recorded here.");
+    setBusy("Approve private viewing in your wallet…");
+    const sdk = (await import("./privacy")).makeSDK(eth());
+    try {
+      const address = r.target as `0x${string}`;
+      await sdk.permits.grantPermit([address]);
+      const values = await sdk.decryption.decryptValues([
+        { encryptedValue: handle, contractAddress: address },
+      ]);
+      const n = values[handle];
+      if (typeof n !== "bigint")
+        throw Error("Amount not verified. Try again after synchronization.");
+      reveal(
+        kind +
+          " · " +
+          fmt(n) +
+          " cUSDCMock" +
+          (kind === "receipt" && n === 0n ? " · No funds moved" : ""),
+      );
+    } finally {
+      sdk.terminate();
+    }
+  }
+  const btn = (kind: string) => (
+    <button
+      type="button"
+      className="wide"
+      disabled={!!busy || !!pending}
+      onClick={() => {
+        try {
+          if (kind === "Deposit") parse(amount);
+          setError("");
+          review(kind);
+        } catch (e) {
+          setError((e as Error).message);
+        }
+      }}
+    >
+      {kind}
+    </button>
+  );
+  const deposit = owner
+    ? s?.phase === "Funding"
+    : s?.eligible && s.phase === "Open";
+  return (
+    <div className="slim">
+      <div className="intro">
+        <div className="eyebrow">Experimental · Chain 97</div>
+        <h1>Testnet workspace</h1>
+        <p>
+          Wallet transactions use test gas. Use a disposable wallet with tBNB
+          and pre-shielded cUSDCMock. Live settlement is unverified. Never send
+          real assets.
+        </p>
+        <a href="#round">Use the wallet-free sample instead →</a>
+      </div>
+      <section className="card">
+        <div className="row">
+          <h3>{s ? "BSC testnet" : "Connect to continue"}</h3>
+          <button
+            className="small"
+            disabled={!!busy}
+            onClick={() => run(connect)}
+          >
+            {s ? "Refresh state" : "Connect wallet"}
+          </button>
+        </div>
+        {hash && <p>{txlink(hash)}</p>}
+        {latest && !hash && (
+          <p>
+            <a href={"#testnet/" + latest}>Resume last deployment →</a>
+          </p>
+        )}
+        {s && (
+          <>
+            <small>Connected · {s.account}</small>
+            {!hash ? (
+              <>
+                <h2>Deploy a matching vault</h2>
+                <p>
+                  Your account will be the sponsor. Terms are public and
+                  permanent. Use test wallets only.
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    review("Deploy");
+                  }}
+                >
+                  <label>
+                    Beneficiary address
+                    <input
+                      value={to}
+                      required
+                      onChange={(e) => setTo(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Approved donors · one address per line
+                    <textarea
+                      required
+                      value={list}
+                      onChange={(e) => setList(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Funding window · minutes
+                    <input
+                      type="number"
+                      min={2}
+                      max={1440}
+                      required
+                      value={delay}
+                      onChange={(e) => setDelay(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Donation window · minutes
+                    <input
+                      type="number"
+                      min={1}
+                      max={43200}
+                      required
+                      value={duration}
+                      onChange={(e) => setDuration(e.target.value)}
+                    />
+                  </label>
+                  <button className="wide" disabled={!!pending || !!busy}>
+                    Review deployment
+                  </button>
+                </form>
+              </>
+            ) : (
+              r && (
+                <>
+                  <h2>{s.phase}</h2>
+                  <p>
+                    Role ·{" "}
+                    {owner
+                      ? "Sponsor"
+                      : recipient
+                        ? "Beneficiary"
+                        : s.eligible
+                          ? "Eligible donor"
+                          : "Observer"}
+                  </p>
+                  <small>
+                    Vault · {String(r.target)}
+                    <br />
+                    Sponsor · {s.owner}
+                    <br />
+                    Beneficiary · {s.to}
+                    <br />
+                    Opens {new Date(s.start! * 1000).toLocaleString()}
+                    <br />
+                    Closes {new Date(s.end! * 1000).toLocaleString()}
+                  </small>
+                  <button
+                    className="link"
+                    onClick={() =>
+                      run(async () => {
+                        await navigator.clipboard.writeText(location.href);
+                        setStatus(
+                          "Link copied. Recipients should verify the terms.",
+                        );
+                      })
+                    }
+                  >
+                    Copy round link
+                  </button>
+                  <Note>
+                    1:1 matching up to actual funding. No minimum guaranteed.
+                    Wallets and timing are public. Do not send tokens directly
+                    to the vault.
+                  </Note>
+                  {deposit && (
+                    <>
+                      <p>
+                        First authorize this vault, then deposit. Permission
+                        expires within ten minutes. Gifts cannot be withdrawn.
+                      </p>
+                      {btn("Authorize")}
+                      <label>
+                        Amount · cUSDCMock
+                        <input
+                          value={amount}
+                          inputMode="decimal"
+                          onChange={(e) => setAmount(e.target.value)}
+                        />
+                      </label>
+                      {btn("Deposit")}
+                    </>
+                  )}
+                  {(owner || s.eligible) && (
+                    <button
+                      disabled={!!pending || !!busy}
+                      className="link"
+                      onClick={() => review("Revoke")}
+                    >
+                      Revoke token permission
+                    </button>
+                  )}
+                  {s.phase === "Ready to close" && btn("Finalize")}
+                  {s.phase === "Finalized" && (
+                    <>
+                      {btn("Pay beneficiary")}
+                      {btn("Return reserve")}
+                      <small>
+                        Repeat calls may cost gas even if nothing remains.
+                      </small>
+                    </>
+                  )}
+                  {s.n! > 0n && (
+                    <>
+                      <label>
+                        My receipt number · 0 to {String(s.n! - 1n)}
+                        <input
+                          value={index}
+                          onChange={(e) => setIndex(e.target.value)}
+                        />
+                      </label>
+                      <button
+                        disabled={!!busy || !/^\d+$/.test(index)}
+                        onClick={() => run(() => unlock("receipt"))}
+                      >
+                        Reveal receipt
+                      </button>
+                    </>
+                  )}
+                  {owner && (
+                    <button
+                      className="ghost wide"
+                      disabled={!!busy}
+                      onClick={() => run(() => unlock("reserve"))}
+                    >
+                      Reveal original reserve
+                    </button>
+                  )}
+                  {s.phase === "Finalized" && (owner || recipient) && (
+                    <button
+                      className="ghost wide"
+                      disabled={!!busy}
+                      onClick={() =>
+                        run(() => unlock(owner ? "unused" : "due"))
+                      }
+                    >
+                      Reveal remaining entitlement
+                    </button>
+                  )}
+                  {result && (
+                    <p>
+                      {result}{" "}
+                      <button className="link" onClick={() => reveal("")}>
+                        Hide
+                      </button>
+                    </p>
+                  )}
+                </>
+              )
+            )}
+          </>
+        )}
+        {pending && (
+          <p>
+            {txlink(pending.split(":")[1])}{" "}
+            {s && (
+              <button
+                className="link"
+                disabled={!!busy}
+                onClick={() => run(check)}
+              >
+                Check pending transaction
+              </button>
+            )}
+          </p>
+        )}
+        <div role="status">{busy || status}</div>
+        {error && <p role="alert">{error}</p>}
+        {tx && !pending && txlink(tx)}
+      </section>
+      {confirm && (
+        <Dialog title={confirm + " · testnet"} close={() => review("")}>
+          <p>
+            {confirm === "Deploy"
+              ? "Role addresses will be public. Opens in " +
+                delay +
+                " minutes for " +
+                duration +
+                " minutes. Beneficiary " +
+                to
+              : confirm === "Deposit"
+                ? "Transfer up to " +
+                  amount +
+                  " cUSDCMock to " +
+                  String(r?.target) +
+                  " for " +
+                  s?.to
+                : confirm === "Authorize"
+                  ? "Allow the vault to pull confidential tokens for up to ten minutes. Only deposit requests you sign use this permission. Vault " +
+                    String(r?.target)
+                  : confirm === "Pay beneficiary"
+                    ? "Send remaining payout to " + s?.to
+                    : confirm === "Return reserve"
+                      ? "Refund the outstanding balance to " + s?.owner
+                      : "Vault " + String(r?.target)}
+          </p>
+          <button className="wide" onClick={() => run(() => act(confirm))}>
+            Continue to wallet
+          </button>
+        </Dialog>
+      )}
+    </div>
+  );
+}
