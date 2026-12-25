@@ -53,3 +53,23 @@ console.log(
   (out.length - 2) / 2,
   "bytes. No transaction broadcast.",
 );
+
+const probe = JSON.parse(
+  readFileSync(
+    "chain/artifacts/contracts/checks/CompatibilityProbe.sol/CompatibilityProbe.json",
+  ),
+);
+for (const transfer of [false, true]) {
+  const call = await new ContractFactory(
+    probe.abi,
+    probe.bytecode,
+  ).getDeployTransaction(transfer);
+  const result = await rpc("eth_call", [{ from, data: call.data }, b.number]);
+  if (!result || result === "0x") throw Error("Empty probe response");
+  console.log(
+    transfer
+      ? "Zero-value confidential transfer + returned handle"
+      : "FHE min/add/sub + access permissions",
+    "accepted by eth_call",
+  );
+}

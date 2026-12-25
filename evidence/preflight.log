@@ -1,5 +1,7 @@
-Chain 97 block 150543016
+Chain 97 block 150543757
 symbol cUSDCMock
 decimals 6
 setOperator 
 eth_call deployment simulation returned 4666 bytes. No transaction broadcast.
+FHE min/add/sub + access permissions accepted by eth_call
+Zero-value confidential transfer + returned handle accepted by eth_call
