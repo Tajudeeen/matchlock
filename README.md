@@ -2,7 +2,7 @@
 
 **Private matching escrow for one sponsor and one beneficiary. Test assets only.**
 
-Open Matchlock.html in a modern browser for the offline walkthrough. It contains only fictional balances in local storage. It never connects to a wallet. Use the source build for the experimental wallet workspace.
+Run npm run offline after the setup below. Open offline/Matchlock.html in a modern browser for the offline walkthrough. It contains only fictional balances in local storage. It never connects to a wallet. Use the source build for the experimental wallet workspace.
 
 ## Walkthrough
 
@@ -58,3 +58,19 @@ Before close only actual token receipts enter the relevant encrypted ledger. Mat
 [Matching sponsor](https://forum.zcashcommunity.com/t/announcing-a-crowd-funding-campaign-for-a-gitcoin-zcash-pilot/36457/12) · [Campaign retrospective](https://www.fundingthecommons.io/funding-internet-freedom/) · [Zama registry](https://github.com/zama-ai/protocol-registry/blob/main/testnet.md) · [ERC-7984](https://eips.ethereum.org/EIPS/eip-7984)
 
 Font, React and icon licenses are included in licenses/. Preserve third-party notices when redistributing.
+
+## Phase 2 · Testnet input verification
+
+After compiling the contracts run `npm run check:input`. The Node SDK prepares a synthetic two-unit euint64, gets an input proof from the Zama testnet relayer and runs a read-only constructor call against chain 97 with the same input verification function as MatchVault. The generated public address is disposable. Nothing is signed or broadcast. The test sends synthetic ciphertext and public addresses to the testnet relayer and RPC. It requires network access. The test result in evidence/input-proof.log is separate from the compatibility checks above.
+
+The web workspace reads the connected wallet's public gas balance and operator permission. It rechecks the authority, deadline and expected deposit nonce after encryption. A wallet signature is still required for each write. The SDK proof check used Node, not the browser wallet flow.
+
+### Remaining live acceptance run
+
+Use a disposable sponsor, donor and beneficiary, each with test gas. The sponsor needs 5 cUSDCMock, and the donor needs 2 cUSDCMock, both already shielded. Confirm the wallet and testnet address before every signature. Use the full web build, never the offline walkthrough. Save the deployment link.
+
+1. Deposit 5 before opening. Decrypt the sponsor receipt and check the reserve is 5. Revoke permission.
+2. After opening, deposit 2 from the approved donor. Check that donor receipt 0 reveals 2. Revoke permission. Do not treat a mined transaction with an unreadable receipt as payment.
+3. At close, finalize. Verify beneficiary due 4 and sponsor unused 3 from the appropriate wallets. Claim both. Check each remaining entitlement is zero and confirm recipient balance changes separately.
+4. Repeat the claims once using test gas only when authorized. Verify that neither recipient sees a second credit. Check that a different wallet cannot read the gift.
+5. Record network, contract, source commit, tx links and any failures. Keep private financial inputs and wallet credentials out of the repository. If any check fails, stop before a larger round.
