@@ -1,0 +1,60 @@
+# Matchlock
+
+**Private matching escrow for one sponsor and one beneficiary. Test assets only.**
+
+Open Matchlock.html in a modern browser for the offline walkthrough. It contains only fictional balances in local storage. It never connects to a wallet. Use the source build for the experimental wallet workspace.
+
+## Walkthrough
+
+1. Start the Open Library Fund sample. Its reserve is 500 and prior gifts are 80 and 120. Choose the suggested 150 gift.
+2. Review and confirm. Reveal example entries if desired. Close the round and settle both legs. Expect 700 for the library and 150 for the sponsor.
+3. Inspect Verification. Reset the example and give 500 instead. The match stops at 500 and the sponsor refund is zero.
+4. Create a separate round with custom labels and reserve. Creating or resetting replaces this device's previous fictional round. No sample data is used for onchain execution.
+
+## Local setup
+
+Node 24 and npm 11 were used. The Solidity project has its own lockfile. From the project root run
+
+    npm ci
+    npm --prefix chain ci
+    npm run contracts
+    npm test
+    npm run build
+    npm run offline
+    npm run ui
+    npm run preview
+
+Use npm run dev for Vite development. The UI suite starts its own preview server on 4181 and uses headless Chromium on Linux. Set CHROME to a compatible executable if needed. The offline build emits offline/Matchlock.html. Run npm run contracts after Solidity edits to refresh the bytecode and ABI in src/vault.json. A different bytecode build rejects links from older builds. Serve dist over HTTPS or use localhost. Hash routes need no rewrite rules. Do not expose private keys in Vite.
+
+## Testnet experiment
+
+The full build uses React, TypeScript, Vite, ethers, the Zama SDK and its chain 97 preset. It uses CSS and original SVG artwork. The contract uses Solidity, FHE and ERC-7984. No backend, AI, privileged payout operator or wallet secret is required in the source. BlackBox and Headroom informed interaction patterns only. No old deployment addresses were reused.
+
+Run npm run check for read-only metadata and constructor simulation. BSC_RPC can specify another public BSC testnet endpoint. No keys are needed. This is not a deployment.
+
+Use separate, disposable test wallets. Prerequisites are an injected EVM wallet, BSC testnet gas and pre-shielded cUSDCMock for payers. The app has no faucet or wrapping facility. Confirm the token, SDK, operator ABI, relayer service and testnet configuration before use.
+
+1. Open BSC testnet and connect as sponsor. Enter the beneficiary, 1–50 eligible wallets, funding window and donation window. Roster and times are public and permanent. Verify wallet prompts before signing. Deployment costs test gas. No deployment was sent in this build.
+2. Confirm the deployment, copy the link and fund before opening. Authorize the vault as operator for at most ten minutes. Deposit and privately verify the actual reserve. Revoke permission. A requested transfer can credit zero. Do not share a round as funded solely on a transaction status.
+3. Open the same link with an eligible wallet during the gift window. Refresh state after time boundaries. Confirm the beneficiary, authorize, deposit and reveal the latest private receipt. Revoke operator permission. Each newly signed gift is separate. No early withdrawals or cancellation. Never transfer directly to the contract.
+4. After the deadline, refresh and finalize once. Anyone may call both settlement legs with test gas. Fixed recipients can privately check their respective remaining entitlements. Repeat attempts only request the residual amount and can still cost gas. Confirmation is not proof of movement. Compare authorized before/after balances in a compatible token client.
+5. Save transaction links and redacted results. On failure use the pending link to check receipt and wallet history before resubmitting. Dropped or replaced transactions can require manual reconciliation. Never post decryption material, secret keys or personal donor records.
+
+## Financial rules
+
+Before close only actual token receipts enter the relevant encrypted ledger. Match is the smaller of gifts and reserve. Beneficiary receives gifts plus match. Sponsor receives reserve less match. Both claims reduce liabilities by actual movement. Replay protection is per sender and deposit nonce. Only a single asset is accepted. The demo relies on the confidential token supply fitting uint64 and having standard transfer semantics.
+
+## Evidence and limits
+
+- evidence/tests.log records 10 local Hardhat mock-FHE cases and 3 Node ledger tests. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
+- evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. No actual mobile wallet was tested.
+- evidence/preflight.log records chain 97, block 150543016, decimals, symbol, simulated setOperator and 4666 bytes of runtime from a read-only constructor call. It cannot prove live FHE execution or correct decryption.
+- Real deposits, authorization prompts, escrow, SDK key loading, decryption, settlement and recovery through a live wallet are unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
+- No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
+- No independent adoption claims. The fictional scenario uses a capped 1:1 match. The historical campaign used quadratic allocation.
+
+## Primary references
+
+[Matching sponsor](https://forum.zcashcommunity.com/t/announcing-a-crowd-funding-campaign-for-a-gitcoin-zcash-pilot/36457/12) · [Campaign retrospective](https://www.fundingthecommons.io/funding-internet-freedom/) · [Zama registry](https://github.com/zama-ai/protocol-registry/blob/main/testnet.md) · [ERC-7984](https://eips.ethereum.org/EIPS/eip-7984)
+
+Font, React and icon licenses are included in licenses/. Preserve third-party notices when redistributing.
