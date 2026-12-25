@@ -4,6 +4,7 @@ import {
   Contract,
   ContractFactory,
   getAddress,
+  formatEther,
   ZeroHash,
   ZeroAddress,
   type ContractTransactionResponse,
@@ -14,6 +15,7 @@ import { parse, fmt } from "./domain";
 const token = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 const tokenAbi = [
   "function setOperator(address,uint48)",
+  "function isOperator(address,address) view returns(bool)",
   "function decimals() view returns(uint8)",
   "function symbol() view returns(string)",
 ];
@@ -27,6 +29,8 @@ type Session = {
   to?: string;
   start?: number;
   end?: number;
+  gas: bigint;
+  authorized?: boolean;
   eligible?: boolean;
   phase?: string;
   n?: bigint;
@@ -110,7 +114,12 @@ export default function Lab({ address: hash }: { address?: string }) {
       (await asset.symbol()) !== "cUSDCMock"
     )
       throw Error("Unexpected asset. Stop.");
-    const next: Session = { provider, account: signer.address, asset };
+    const next: Session = {
+      provider,
+      account: signer.address,
+      asset,
+      gas: await provider.getBalance(signer.address),
+    };
     if (hash) {
       if (!/^0x[a-fA-F0-9]{64}$/.test(hash))
         throw Error("Invalid deployment transaction. Open the original link.");
@@ -148,6 +157,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         start: Number(start),
         end: Number(end),
         eligible,
+        authorized: await asset.isOperator(signer.address, round.target),
         n,
         phase: frozen
           ? "Finalized"
@@ -203,6 +213,7 @@ export default function Lab({ address: hash }: { address?: string }) {
   async function act(kind: string) {
     review("");
     if (!s || pending) throw Error("Resolve pending transactions first.");
+    if (s.gas === 0n) throw Error("Add test gas and refresh before signing.");
     const time = await now(s.provider);
     if (Number(await eth().request({ method: "eth_chainId" })) !== 97)
       throw Error("Wrong chain.");
@@ -254,6 +265,20 @@ export default function Lab({ address: hash }: { address?: string }) {
     if (kind === "Pay beneficiary" || kind === "Return reserve")
       return track(await r.claim(kind === "Return reserve"));
     if (kind !== "Deposit") throw Error("Unknown action");
+    const checkPermission = async () => {
+      if (!(await s.asset.isOperator(s.account, r.target)))
+        throw Error(
+          "Permission missing or expired. Refresh state and authorize again.",
+        );
+      if ((await r.next(s.account)) !== s.n)
+        throw Error(
+          "Another deposit was recorded. Refresh and review the latest receipt first.",
+        );
+      const blockTime = await now(s.provider);
+      if (blockTime >= (owner ? s.start! : s.end!))
+        throw Error("Deposit window closed. Refresh the round.");
+    };
+    await checkPermission();
     const n = parse(amount);
     const sdk = (await import("./privacy")).makeSDK(eth());
     try {
@@ -263,6 +288,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         userAddress: s.account as `0x${string}`,
         contractAddress: r.target as `0x${string}`,
       });
+      await checkPermission();
       setBusy("Sign the encrypted deposit…");
       await track(await r.deposit(encryptedValues[0], inputProof, s.n));
     } finally {
@@ -352,6 +378,18 @@ export default function Lab({ address: hash }: { address?: string }) {
         {s && (
           <>
             <small>Connected · {s.account}</small>
+            <div className="line">
+              Test gas balance <b>{formatEther(s.gas)} tBNB</b>
+            </div>
+            {s.gas === 0n && (
+              <Note>
+                No test gas. This wallet can read the round but cannot pay for
+                transactions.
+              </Note>
+            )}
+            <LinkOut href={etherscan + "address/" + token}>
+              Inspect cUSDCMock
+            </LinkOut>
             {!hash ? (
               <>
                 <h2>Deploy a matching vault</h2>
@@ -457,7 +495,14 @@ export default function Lab({ address: hash }: { address?: string }) {
                         First authorize this vault, then deposit. Permission
                         expires within ten minutes. Gifts cannot be withdrawn.
                       </p>
-                      {btn("Authorize")}
+                      {s.authorized ? (
+                        <Note>
+                          Vault permission detected. It will be checked again
+                          after encryption.
+                        </Note>
+                      ) : (
+                        btn("Authorize")
+                      )}
                       <label>
                         Amount · cUSDCMock
                         <input
@@ -466,7 +511,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                           onChange={(e) => setAmount(e.target.value)}
                         />
                       </label>
-                      {btn("Deposit")}
+                      {s.authorized && btn("Deposit")}
                     </>
                   )}
                   {(owner || s.eligible) && (

@@ -11,7 +11,7 @@
     "offline": "vite build --mode offline && node scripts/inline.mjs",
     "contracts": "npm --prefix chain run compile && node scripts/artifact.mjs",
     "check": "node scripts/preflight.mjs",
-    "ui": "node tests/ui.mjs",
+    "ui": "node tests/ui.mjs && node tests/wallet.mjs",
     "check:input": "node scripts/input-check.mjs"
   },
   "keywords": [],
