@@ -12,7 +12,8 @@ import {
 import { Note, LinkOut, Dialog } from "./common";
 import vault from "./vault.json";
 import { parse, fmt } from "./domain";
-const token = "0xbD875FBC6048461f703691793049Da082CeF9e78";
+import TestTokens from "./TestTokens";
+import { wrapper as token, faucet } from "./tokenSetup";
 const tokenAbi = [
   "function setOperator(address,uint48)",
   "function isOperator(address,address) view returns(bool)",
@@ -44,6 +45,7 @@ const txlink = (hash: string) => (
   <LinkOut href={etherscan + "tx/" + hash}>View transaction</LinkOut>
 );
 export default function Lab({ address: hash }: { address?: string }) {
+  const [setup, setSetup] = useState(false);
   const [session, setSession] = useState<Session>(),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
@@ -171,8 +173,12 @@ export default function Lab({ address: hash }: { address?: string }) {
     }
     setSession(next);
   }
-  async function track(t: ContractTransactionResponse, deployment = false) {
-    const key = (deployment ? "new:" : "tx:") + t.hash;
+  async function track(
+    t: ContractTransactionResponse,
+    deployment = false,
+    step = "",
+  ) {
+    const key = (deployment ? "new:" : step ? step + ":" : "tx:") + t.hash;
     setTx(t.hash);
     setPending(key);
     localStorage.setItem(pendingKey, key);
@@ -190,6 +196,16 @@ export default function Lab({ address: hash }: { address?: string }) {
       return;
     }
     await connect();
+    if (!key.startsWith("tx:")) {
+      setSetup(true);
+      setStatus(
+        key.startsWith("Wrap:")
+          ? "Wrap confirmed. Reveal your private balance to verify the credit before minting again."
+          : key.split(":")[0] +
+              " confirmed. Check the refreshed token balances.",
+      );
+      return;
+    }
     setAmount("");
     setStatus(
       "Transaction confirmed. Reveal the encrypted receipt or remaining balance to verify movement.",
@@ -353,8 +369,8 @@ export default function Lab({ address: hash }: { address?: string }) {
         <h1>Testnet workspace</h1>
         <p>
           Wallet transactions use test gas. Use a disposable wallet with tBNB
-          and pre-shielded cUSDCMock. Live settlement is unverified. Never send
-          real assets.
+          and test tokens. Live settlement is unverified. Never send real
+          assets.
         </p>
         <a href="#round">Use the wallet-free sample instead →</a>
       </div>
@@ -369,6 +385,51 @@ export default function Lab({ address: hash }: { address?: string }) {
             {s ? "Refresh state" : "Connect wallet"}
           </button>
         </div>
+        <div className="tokenPanel">
+          <div className="row">
+            <button
+              className="ghost"
+              aria-expanded={setup}
+              onClick={() => setSetup(!setup)}
+            >
+              {setup ? "Hide token setup" : "Get test tokens"}
+            </button>
+            <LinkOut href={faucet}>tBNB faucet</LinkOut>
+          </div>
+          {setup &&
+            (s ? (
+              <TestTokens
+                key={s.account}
+                wallet={s}
+                run={run}
+                track={track}
+                disabled={!!pending || !!busy}
+              />
+            ) : (
+              <p>
+                Connect a disposable BSC testnet wallet above. Get free test gas
+                from the official faucet, then mint, approve and wrap mock USDC
+                here.
+              </p>
+            ))}
+        </div>
+        {pending && (
+          <p>
+            {txlink(pending.split(":")[1])}{" "}
+            {s && (
+              <button
+                className="link"
+                disabled={!!busy}
+                onClick={() => run(check)}
+              >
+                Check pending transaction
+              </button>
+            )}
+          </p>
+        )}
+        <div role="status">{busy || status}</div>
+        {error && <p role="alert">{error}</p>}
+        {tx && !pending && txlink(tx)}
         {hash && <p>{txlink(hash)}</p>}
         {latest && !hash && (
           <p>
@@ -583,23 +644,6 @@ export default function Lab({ address: hash }: { address?: string }) {
             )}
           </>
         )}
-        {pending && (
-          <p>
-            {txlink(pending.split(":")[1])}{" "}
-            {s && (
-              <button
-                className="link"
-                disabled={!!busy}
-                onClick={() => run(check)}
-              >
-                Check pending transaction
-              </button>
-            )}
-          </p>
-        )}
-        <div role="status">{busy || status}</div>
-        {error && <p role="alert">{error}</p>}
-        {tx && !pending && txlink(tx)}
       </section>
       {confirm && (
         <Dialog title={confirm + " · testnet"} close={() => review("")}>

@@ -32,7 +32,14 @@ The full build uses React, TypeScript, Vite, ethers, the Zama SDK and its chain 
 
 Run npm run check for read-only metadata and constructor simulation. BSC_RPC can specify another public BSC testnet endpoint. No keys are needed. This is not a deployment.
 
-Use separate, disposable test wallets. Prerequisites are an injected EVM wallet, BSC testnet gas and pre-shielded cUSDCMock for payers. The app has no faucet or wrapping facility. Confirm the token, SDK, operator ABI, relayer service and testnet configuration before use.
+### Get test tokens
+
+Open the full web app at `/#testnet` with an injected EVM wallet. Use separate disposable accounts on BSC testnet (chain 97). The offline walkthrough has no wallet access.
+
+1. Open **Get test tokens**. Request tBNB from the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet) for each signing account. Return and click **Refresh state**. The beneficiary only needs gas.
+2. For the sponsor and donor, check **Reveal balance** first if you already have cUSDCMock. Skip setup if sufficient.
+3. Review each wallet request separately. Mint the public USDCMock shortfall up to 10, approve exactly 10 for the wrapper and wrap 10 to the connected account. An existing mismatched allowance requires a reset. Mint and wrap amounts are public.
+4. After confirmation, use **Reveal balance** to verify the confidential credit. The value hides after 30 seconds. If decryption is delayed, retry the balance check before minting more. Wrapping does not contribute to a round.
 
 1. Open BSC testnet and connect as sponsor. Enter the beneficiary, 1–50 eligible wallets, funding window and donation window. Roster and times are public and permanent. Verify wallet prompts before signing. Deployment costs test gas. No deployment was sent in this build.
 2. Confirm the deployment, copy the link and fund before opening. Authorize the vault as operator for at most ten minutes. Deposit and privately verify the actual reserve. Revoke permission. A requested transfer can credit zero. Do not share a round as funded solely on a transaction status.
@@ -46,9 +53,9 @@ Before close only actual token receipts enter the relevant encrypted ledger. Mat
 
 ## Evidence and limits
 
-- evidence/tests.log records 10 local Hardhat mock-FHE cases and 3 Node ledger tests. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
-- evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. No actual mobile wallet was tested.
-- evidence/preflight.log records chain 97, block 150543757, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
+- evidence/tests.log records 10 local Hardhat mock-FHE cases and 3 Node ledger tests and 2 token setup tests. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
+- evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. No actual mobile wallet was tested.
+- evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
 - Real deposits, authorization prompts, escrow, SDK key loading, decryption, settlement and recovery through a live wallet are unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
 - No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
 - No independent adoption claims. The fictional scenario uses a capped 1:1 match. The historical campaign used quadratic allocation.
@@ -67,7 +74,7 @@ The web workspace reads the connected wallet's public gas balance and operator p
 
 ### Remaining live acceptance run
 
-Use a disposable sponsor, donor and beneficiary, each with test gas. The sponsor needs 5 cUSDCMock, and the donor needs 2 cUSDCMock, both already shielded. Confirm the wallet and testnet address before every signature. Use the full web build, never the offline walkthrough. Save the deployment link.
+Use a disposable sponsor, donor and beneficiary, each with test gas. The sponsor needs 5 cUSDCMock, and the donor needs 2 cUSDCMock, both shielded using the setup above or acquired separately. Confirm the wallet and testnet address before every signature. Use the full web build, never the offline walkthrough. Save the deployment link.
 
 1. Deposit 5 before opening. Decrypt the sponsor receipt and check the reserve is 5. Revoke permission.
 2. After opening, deposit 2 from the approved donor. Check that donor receipt 0 reveals 2. Revoke permission. Do not treat a mined transaction with an unreadable receipt as payment.

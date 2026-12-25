@@ -63,6 +63,61 @@ try {
   console.log(
     "Synthetic chain 97 wallet with no gas: deployment blocked before signing.",
   );
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.evaluate(
+    (calls) => {
+      const orig = window.ethereum.request;
+      window.ethereum.request = async (args) => {
+        if (args.method === "eth_getBalance") return "0x12345";
+        if (args.method === "eth_call") {
+          const tx = args.params[0];
+          const selector = tx.data.slice(0, 10);
+          if (selector === "0x95d89b41" && tx.to.toLowerCase() !== calls.mock)
+            return orig(args);
+          if (calls[selector]) return calls[selector];
+        }
+        if (args.method === "eth_estimateGas") return "0x15000";
+        if (args.method === "eth_sendTransaction") {
+          window.writes.push(args.params[0]);
+          throw Object.assign(new Error("User declined"), { code: 4001 });
+        }
+        return orig(args);
+      };
+    },
+    {
+      mock: "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+      [id("symbol()").slice(0, 10)]: coder.encode(["string"], ["USDCMock"]),
+      [id("underlying()").slice(0, 10)]: coder.encode(
+        ["address"],
+        ["0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc"],
+      ),
+      [id("rate()").slice(0, 10)]: coder.encode(["uint256"], [1]),
+      [id("balanceOf(address)").slice(0, 10)]: coder.encode(
+        ["uint256"],
+        [2000000],
+      ),
+      [id("allowance(address,address)").slice(0, 10)]: coder.encode(
+        ["uint256"],
+        [0],
+      ),
+    },
+  );
+  await page.getByText("Refresh state").click();
+  await page.getByText("Get test tokens").click();
+  const mint = page.getByText("Mint 8 USDCMock", { exact: true });
+  await mint.click();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.getByText("Continue to wallet").click();
+  await page.getByText(/Request declined/).waitFor();
+  assert.equal(await mint.isEnabled(), true);
+  assert.equal(await page.evaluate(() => window.writes.length), 1);
+  console.log(
+    "Mobile setup requested only the missing 8 USDCMock and stopped after wallet rejection.",
+  );
 } finally {
   await browser.close();
   await server.close();

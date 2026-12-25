@@ -73,3 +73,17 @@ for (const transfer of [false, true]) {
     "accepted by eth_call",
   );
 }
+
+const setup = JSON.parse(
+  readFileSync(
+    "chain/artifacts/contracts/checks/TokenSetupProbe.sol/TokenSetupProbe.json",
+  ),
+);
+const wrapped = await rpc("eth_call", [
+  { from, data: setup.bytecode },
+  b.number,
+]);
+if (!wrapped || wrapped === "0x") throw Error("Empty token setup simulation");
+console.log(
+  "10 USDCMock minted, approved and wrapped in eth_call. Nonzero handle, zero remaining allowance. No broadcast.",
+);

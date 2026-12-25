@@ -640,3 +640,32 @@ nav a[href="#testnet"] {
     padding: 8px;
   }
 }
+.tokenPanel {
+  padding: 18px;
+  margin: 18px 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #f5f8f1;
+}
+.tokenPanel .row,
+.tokenPanel .line {
+  flex-wrap: wrap;
+}
+.tokenPanel .setup {
+  margin-top: 20px;
+}
+.tokenPanel .setup p,
+.tokenSteps {
+  font-size: 15px;
+}
+.tokenSteps {
+  line-height: 1.8;
+  padding-left: 21px;
+}
+.tokenPanel .note {
+  background: #fff2ce;
+  color: #644711;
+}
+.tokenPanel dialog {
+  overflow-wrap: anywhere;
+}
