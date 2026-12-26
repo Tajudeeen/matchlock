@@ -43,6 +43,7 @@ describe("MatchVault / Hardhat local FHE simulation", function () {
   });
   for (const [r, g] of [
     [5, [2]],
+    [2, [5]],
     [500, [80, 120, 150]],
     [500, [80, 120, 450]],
     [500, [500]],

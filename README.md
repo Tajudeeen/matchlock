@@ -100,9 +100,19 @@ All eight chain 97 receipts returned status 1. The sponsor and beneficiary repor
 | Beneficiary retry 1 | 150759779 | [0x395b54e0…](https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b) |
 | Beneficiary retry 2 | 150760266 | [0x864d39ff…](https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7) |
 
+## Read-only stress checks
+
+Run `npm --prefix chain run compile` then `node scripts/stress.mjs`. The script pins one live BSC testnet block and reads the first campaign. It checks the access list for four encrypted values across the sponsor, donor, beneficiary and an unrelated address. Public decryption must be disabled. It simulates late deposits, repeated finalization and both claim paths using eth_call. No key is required. See [the recorded run](evidence/stress.log).
+
+A separate constructor simulation uses synthetic inputs and the configured wrapper to exercise an above-cap payout, retry and refund. This checks that the chain accepts those operations. Only local mock-FHE tests assert the resulting amounts. A read of the access list does not test a live decryption request.
+
+### Next signed test
+
+Use a fresh vault on chain 97. Record starting balances privately. Reserve 2 cUSDCMock and verify it before opening. Give 5 from an approved donor during the donation window and verify their receipt. After close, expect 7 due to the beneficiary and 0 unused. Pay the beneficiary and check the increase is 7, the remaining entitlement is zero and the sponsor spent only 2. Record transaction links separately from private readings. Stop if the receipt differs from the intended amount.
+
 ## Evidence and limits
 
-- evidence/tests.log records 11 local Hardhat mock-FHE cases and 9 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
+- evidence/tests.log records 12 local Hardhat mock-FHE cases and 9 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
 - A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. Live wallet recovery, above-cap settlement and unauthorized decryption checks remain unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
