@@ -348,10 +348,12 @@ export default function Lab({ address: hash }: { address?: string }) {
     if (kind !== "Deposit") throw Error("Unknown action");
     const checkPermission = async () => {
       await verifyAccount(eth(), s.account);
-      if (!(await s.asset.isOperator(s.account, r.target)))
-        throw Error(
-          "Permission missing or expired. Refresh state and authorize again.",
+      if (!(await s.asset.isOperator(s.account, r.target))) {
+        setSession((current) =>
+          current === s ? { ...s, authorized: false } : current,
         );
+        throw Error("Permission missing or expired. Allow vault access again.");
+      }
       if ((await r.next(s.account)) !== s.n)
         throw Error(
           "Another deposit was recorded. Refresh and review the latest receipt first.",
@@ -403,7 +405,7 @@ export default function Lab({ address: hash }: { address?: string }) {
           {
             unused: "Remaining refund",
             due: "Remaining payout",
-            receipt: "Your receipt",
+            receipt: "Your receipt #" + index,
             reserve: "Funded reserve",
           } as Record<string, string>
         )[kind] ?? kind) +
@@ -661,18 +663,18 @@ export default function Lab({ address: hash }: { address?: string }) {
                     {s.phase === "Funding"
                       ? owner
                         ? s.n
-                          ? "Reveal the original reserve to check the credit before depositing again."
-                          : "Fund the reserve before donations open. Authorize, deposit, then reveal your reserve."
+                          ? "Use Check funded reserve before funding again."
+                          : "Fund the reserve before donations open. Allow vault access, fund the reserve, then check the funded amount."
                         : "Wait until opening time, then refresh the round."
                       : s.phase === "Open"
                         ? s.eligible
                           ? s.n
-                            ? "Reveal your latest receipt to check your gift before donating again."
-                            : "Authorize the vault, deposit your gift and check your receipt."
+                            ? "View your latest contribution before sending another gift."
+                            : "Allow vault access, contribute, then view your contribution."
                           : "Donations are open. Refresh after closing time."
                         : s.phase === "Ready to close"
-                          ? "Finalize once to calculate the payout and refund."
-                          : "Check the remaining entitlement before claiming. A zero balance needs no further claim. Repeat calls cost test gas."}
+                          ? "Choose Calculate payouts once to determine the payout and refund."
+                          : "Only claim an outstanding balance. Repeat calls cost test gas."}
                   </Note>
                   <p>
                     Role ·{" "}
@@ -736,13 +738,18 @@ export default function Lab({ address: hash }: { address?: string }) {
                   {deposit && (
                     <>
                       <p>
-                        First authorize this vault, then deposit. Permission
-                        expires within ten minutes. Gifts cannot be withdrawn.
+                        {!owner && (
+                          <strong>
+                            Gifts are final. If the sponsor funded nothing, your
+                            gift gets no match.{" "}
+                          </strong>
+                        )}
+                        Spending permission lasts at most ten minutes.
                       </p>
                       {s.authorized ? (
                         <Note>
-                          Vault permission detected. It will be checked again
-                          after encryption.
+                          Permission was active at the last refresh. We check
+                          again before sending.
                         </Note>
                       ) : (
                         btn("Authorize")
@@ -774,11 +781,20 @@ export default function Lab({ address: hash }: { address?: string }) {
                         My receipt number · 0 to {String(s.n! - 1n)}
                         <input
                           value={index}
-                          onChange={(e) => setIndex(e.target.value)}
+                          disabled={!!busy}
+                          inputMode="numeric"
+                          onChange={(e) => {
+                            reveal("");
+                            setIndex(e.target.value);
+                          }}
                         />
                       </label>
                       <button
-                        disabled={!!busy || !/^\d+$/.test(index)}
+                        disabled={
+                          !!busy ||
+                          !/^(0|[1-9]\d{0,77})$/.test(index) ||
+                          BigInt(index) >= s.n!
+                        }
                         onClick={() => run(() => unlock("receipt"))}
                       >
                         {owner ? "View my deposit" : "View my contribution"}

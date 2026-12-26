@@ -20,6 +20,7 @@ import "@fontsource-variable/dm-sans/index.css";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
+  isSavedRound,
   amounts,
   fmt,
   parse,
@@ -45,17 +46,33 @@ const Lab =
     : lazy(() => import("./Lab"));
 const store = "ml-example-v1";
 function read() {
+  let raw;
   try {
-    return JSON.parse(localStorage.getItem(store) || "null") as Round | null;
+    raw = localStorage.getItem(store);
   } catch {
-    return null;
+    return {
+      round: sample(),
+      warning: "Storage unavailable. Sample changes last only until reload.",
+    };
   }
+  if (raw === null) return { round: sample(), warning: "" };
+  try {
+    const round: unknown = JSON.parse(raw);
+    if (isSavedRound(round)) return { round, warning: "" };
+  } catch {
+    /* malformed JSON */
+  }
+  return {
+    round: sample(),
+    warning:
+      "Saved sample was unreadable. A fresh example is open. Your next change replaces the old sample.",
+  };
 }
 const demo = "Fictional balances · Stored on this device only";
 function App() {
   const [route, setRoute] = useState(location.hash.slice(1) || "home"),
     [menu, setMenu] = useState(false);
-  const [round, setRound] = useState(() => read() || sample());
+  const [{ round, warning }, setSample] = useState(read);
   useEffect(() => {
     if (!menu) return;
     document.querySelector<HTMLAnchorElement>("#primary-nav a")?.focus();
@@ -69,12 +86,16 @@ function App() {
     return () => document.removeEventListener("keydown", closeMenu);
   }, [menu]);
   function save(r: Round) {
-    setRound(r);
     try {
       localStorage.setItem(store, JSON.stringify(r));
     } catch {
-      /* memory only */
+      setSample({
+        round: r,
+        warning: "Could not save. Sample changes last only until reload.",
+      });
+      return;
     }
+    setSample({ round: r, warning: "" });
   }
   useEffect(() => {
     const change = () => {
@@ -101,7 +122,6 @@ function App() {
               ["home", "Overview"],
               ["round", "Try Matchlock"],
               ["evidence", "Proof"],
-              ["testnet", "Launch app"],
             ].map(([p, name]) => (
               <a
                 key={p}
@@ -115,13 +135,8 @@ function App() {
             ))}
           </nav>
           <div className="actions">
-            <a className="test" href="#testnet">
-              <span className="dot" />
-              Launch app
-              <ArrowUpRight size={15} />
-            </a>
-            <a className="btn small" href="#create">
-              <Plus size={17} /> Create round
+            <a className="btn small" href="#testnet">
+              Launch app <ArrowUpRight size={15} />
             </a>
             <button
               id="toggle-nav"
@@ -137,6 +152,9 @@ function App() {
         </div>
       </header>
       <main tabIndex={-1} className="wrap">
+        {warning && ["round", "verify", "create"].includes(route) && (
+          <p role="status">{warning}</p>
+        )}
         {route === "trial" ? (
           <Trial />
         ) : route === "round" ? (
@@ -239,7 +257,9 @@ function Home() {
               Launch app
             </a>
           </div>
-          <small>Try the sample without a wallet. Launch app uses BSC testnet tokens.</small>
+          <small>
+            Try the sample without a wallet. Launch app uses BSC testnet tokens.
+          </small>
         </div>
       </section>
       <MatchPreview />
@@ -328,7 +348,7 @@ function Create({ save }: { save: (r: Round) => void }) {
     <div className="slim">
       <Intro
         tag="New campaign"
-        title="Create a round"
+        title="Create a sample round"
         body="Rehearse a round with fictional funds, or use the experimental testnet workspace."
       />
       <div className="card">
@@ -608,6 +628,11 @@ function Workspace({
               <RotateCcw size={16} />
               Reset example
             </button>
+            {!trial && (
+              <a href="#create">
+                <Plus size={15} /> New sample
+              </a>
+            )}
             {!trial && (
               <a href="#verify">
                 Check the math <ArrowRight size={15} />

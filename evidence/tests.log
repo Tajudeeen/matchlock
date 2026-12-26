@@ -2,23 +2,24 @@
 > matchlock@1.0.0 test
 > node --test tests/*.test.mjs && npm --prefix chain test
 
-✔ Only valid positive amounts up to six decimals (2.578404ms)
-✔ Settlement identities over 10201 reserve and donation pairs (353.44413ms)
-✔ Duplicate claims and late deposits (6.791778ms)
-✔ reject invalid, duplicate, conflicting and oversized public rosters before review (31.102031ms)
-✔ account and network must still match before signing (0.705062ms)
-✔ separate wallet records, bounded bookmarks, reject malformed saved links (1.299497ms)
-✔ chain time countdown stops at the boundary (0.302185ms)
-✔ exact calldata for partial top-up, bounded approval, reset and wrap (148.310891ms)
-✔ wrong contract, stale balance or allowance, premature wrap stop before sending (59.842661ms)
-ℹ tests 9
+✔ Only valid positive amounts up to six decimals (4.231943ms)
+✔ Settlement identities over 10201 reserve and donation pairs (82.874376ms)
+✔ Duplicate claims and late deposits (2.003867ms)
+✔ saved samples validate shape, amounts, dates and settlement flags (8.260279ms)
+✔ reject invalid, duplicate, conflicting and oversized public rosters before review (15.384393ms)
+✔ account and network must still match before signing (0.82384ms)
+✔ separate wallet records, bounded bookmarks, reject malformed saved links (26.442671ms)
+✔ chain time countdown stops at the boundary (0.547454ms)
+✔ exact calldata for partial top-up, bounded approval, reset and wrap (115.012619ms)
+✔ wrong contract, stale balance or allowance, premature wrap stop before sending (30.234772ms)
+ℹ tests 10
 ℹ suites 0
-ℹ pass 9
+ℹ pass 10
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2075.884117
+ℹ duration_ms 1462.766871
 
 > chain@1.0.0 test
 > hardhat test
@@ -26,35 +27,35 @@
 
 
   MatchVault / Hardhat local FHE simulation
-    ✔ settles 5 against [2] and resists retries (516ms)
-    ✔ settles 2 against [5] and resists retries (351ms)
-    ✔ settles 500 against [80,120,150] and resists retries (1186ms)
-    ✔ settles 500 against [80,120,450] and resists retries (1250ms)
-    ✔ settles 500 against [500] and resists retries (427ms)
-    ✔ settles 500 against [] and resists retries (380ms)
-    ✔ settles 0 against [80] and resists retries (336ms)
-    ✔ settles 1 against [1] and resists retries (315ms)
-    ✔ settles 0 against [] and resists retries (237ms)
-    ✔ keeps individual gifts and settlement restricted when gifts exceed the cap (321ms)
-    ✔ expired operator permission preserves the nonce and prior deposits (318ms)
-    ✔ protects receipts, rejects wrong roles, time, replay and overdraw (324ms)
+    ✔ settles 5 against [2] and resists retries (988ms)
+    ✔ settles 2 against [5] and resists retries (597ms)
+    ✔ settles 500 against [80,120,150] and resists retries (747ms)
+    ✔ settles 500 against [80,120,450] and resists retries (906ms)
+    ✔ settles 500 against [500] and resists retries (433ms)
+    ✔ settles 500 against [] and resists retries (701ms)
+    ✔ settles 0 against [80] and resists retries (589ms)
+    ✔ settles 1 against [1] and resists retries (789ms)
+    ✔ settles 0 against [] and resists retries (533ms)
+    ✔ keeps individual gifts and settlement restricted when gifts exceed the cap (600ms)
+    ✔ expired operator permission preserves the nonce and prior deposits (364ms)
+    ✔ protects receipts, rejects wrong roles, time, replay and overdraw (1345ms)
     Frozen comparison v1
 case 1 payout 700 refund 150 direct gift reads formula/public/outsider 3 3 0 donor reads 3
-      ✔ case 1 compares formula, public model, vault and receipt access (441ms)
+      ✔ case 1 compares formula, public model, vault and receipt access (1129ms)
 case 2 payout 700 refund 0 direct gift reads formula/public/outsider 1 1 0 donor reads 1
-      ✔ case 2 compares formula, public model, vault and receipt access (238ms)
+      ✔ case 2 compares formula, public model, vault and receipt access (578ms)
 case 3 payout 700 refund 0 direct gift reads formula/public/outsider 2 2 0 donor reads 2
-      ✔ case 3 compares formula, public model, vault and receipt access (437ms)
+      ✔ case 3 compares formula, public model, vault and receipt access (407ms)
 case 4 payout 0 refund 300 direct gift reads formula/public/outsider 0 0 0 donor reads 0
-      ✔ case 4 compares formula, public model, vault and receipt access (218ms)
+      ✔ case 4 compares formula, public model, vault and receipt access (288ms)
 case 5 payout 75 refund 0 direct gift reads formula/public/outsider 1 1 0 donor reads 1
-      ✔ case 5 compares formula, public model, vault and receipt access (247ms)
+      ✔ case 5 compares formula, public model, vault and receipt access (704ms)
 case 6 payout 78 refund 0 direct gift reads formula/public/outsider 3 3 0 donor reads 3
-      ✔ case 6 compares formula, public model, vault and receipt access (714ms)
+      ✔ case 6 compares formula, public model, vault and receipt access (1128ms)
 
   Round enrollment
-    ✔ rejects a conflicted or duplicate roster and invalid window (252ms)
+    ✔ rejects a conflicted or duplicate roster and invalid window (255ms)
 
 
-  19 passing (11s)
+  19 passing (16s)
 

@@ -65,3 +65,29 @@ export function update(r: Round, a: Action): Round {
   if (r[a.kind]) throw Error("Already settled.");
   return { ...r, [a.kind]: true };
 }
+
+// Validate persisted examples before any component formats dates or amounts.
+export function isSavedRound(value: unknown): value is Round {
+  if (!value || typeof value !== "object") return false;
+  const r = value as Round;
+  const text = (s: unknown) => typeof s === "string" && !!s.trim();
+  if (
+    ![r.name, r.goal, r.sponsor, r.beneficiary].every(text) ||
+    ![r.closed, r.returned, r.paid].every(
+      (flag) => typeof flag === "boolean",
+    ) ||
+    (!r.closed && (r.returned || r.paid)) ||
+    !Number.isSafeInteger(r.deadline) ||
+    !Number.isFinite(new Date(r.deadline).getTime()) ||
+    typeof r.reserve !== "string" ||
+    !Array.isArray(r.gifts) ||
+    !r.gifts.every((g) => g && text(g.name) && typeof g.value === "string")
+  )
+    return false;
+  try {
+    amounts(r);
+    return true;
+  } catch {
+    return false;
+  }
+}

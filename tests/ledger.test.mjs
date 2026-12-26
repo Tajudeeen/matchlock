@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parse, update, amounts, sample } from "../src/domain.ts";
+import { parse, update, amounts, sample, isSavedRound } from "../src/domain.ts";
 test("Only valid positive amounts up to six decimals", () => {
   for (const a of ["0", "-1", "1e2", "1.3333333", "NaN", "  ", ""])
     assert.throws(() => parse(a));
@@ -27,4 +27,20 @@ test("Duplicate claims and late deposits", () => {
     assert.throws(() => update(r, { kind }));
   }
   assert.throws(() => update(r, { kind: "gift", value: "40" }));
+});
+test("saved samples validate shape, amounts, dates and settlement flags", () => {
+  for (const bad of [
+    null,
+    {},
+    { ...sample(), gifts: [null] },
+    { ...sample(), gifts: [{ name: "A", value: "x" }] },
+    { ...sample(), deadline: 1e20 },
+    { ...sample(), paid: true },
+    { ...sample(), reserve: "0" },
+  ])
+    assert.equal(isSavedRound(bad), false);
+  assert.ok(isSavedRound(sample()));
+  assert.ok(
+    isSavedRound(update(update(sample(), { kind: "close" }), { kind: "paid" })),
+  );
 });

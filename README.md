@@ -37,7 +37,7 @@ Notes are temporary. Participants can copy a reply privately or choose to post p
 1. Start the Open Library Fund sample. Its reserve is 500 and prior gifts are 80 and 120. Choose the suggested 150 gift.
 2. Review and confirm. Reveal example entries if desired. Close the round and settle both legs. Expect 700 for the library and 150 for the sponsor.
 3. Choose Check the math. Reset the example and give 500 instead. The match stops at 500 and the sponsor refund is zero.
-4. Create a separate round with custom labels and reserve. Creating or resetting replaces this device's previous fictional round. No sample data is used for onchain execution.
+4. Choose **New sample** to create a separate round with custom labels and reserve. Creating or resetting replaces this device's previous fictional round. No sample data is used for onchain execution.
 
 ## Local setup
 
@@ -136,7 +136,7 @@ A separate constructor simulation uses synthetic inputs and the configured wrapp
 
 ## Evidence and limits
 
-- evidence/tests.log records 19 local Hardhat mock-FHE cases and 9 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
+- evidence/tests.log records 19 local Hardhat mock-FHE cases and 10 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
 - A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. Live wallet recovery remains unverified. See the [single-receipt observer test](docs/protocol.md#separate-live-permission-check) for the scope of the live denial. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.

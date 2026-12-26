@@ -94,7 +94,7 @@ try {
     await click("Reset example");
     await page.locator("dialog button.wide").click();
     await see("Example restored");
-    await click("Create round");
+    await click("New sample");
     await page.getByLabel("Round name").fill("School books");
     await page.getByLabel("Sponsor").fill("Alice");
     await page.getByLabel("Beneficiary").fill("Local school");
@@ -130,6 +130,14 @@ try {
       await click("Connect wallet");
       await see("Open this page in an EVM wallet");
     }
+    await page.evaluate(() => {
+      localStorage.setItem("ml-example-v1", "{}");
+      location.hash = "round";
+    });
+    await page.reload();
+    await see("Saved sample was unreadable");
+    await see("Open Library Fund");
+    await fits();
     console.log(width, "passed");
   }
   assert.deepEqual(errors, []);
