@@ -2,7 +2,7 @@
 
 Matchlock helps campaign organisers pay one beneficiary and return unused funds to one sponsor without collecting a spreadsheet of individual gift amounts. The sponsor matches each gift 1:1 until the reserve runs out.
 
-[**Try Matchlock without a wallet**](https://matchlock-esde.onrender.com/#round) · [Inspect two completed rounds](https://matchlock-esde.onrender.com/#evidence) · [Launch on BSC testnet](https://matchlock-esde.onrender.com/#testnet)
+[**Try Matchlock without a wallet**](https://matchlock-esde.onrender.com/#round) · [Inspect three completed rounds](https://matchlock-esde.onrender.com/#evidence) · [Launch on BSC testnet](https://matchlock-esde.onrender.com/#testnet)
 
 ## Try one payout
 
@@ -20,7 +20,7 @@ The [Funding the Commons retrospective](https://www.fundingthecommons.io/funding
 
 A spreadsheet, a public escrow model and Matchlock all got [six payout and refund pairs](docs/protocol.md) right. Both escrow designs handled repeat claims. In local mock-FHE tests, donors could read all ten of their own receipts across the cases. An unrelated wallet could read none.
 
-On BSC testnet, the [SDK denied a separate wallet](evidence/observer.log) access to one donor receipt. Addresses and timing remain public. Wrapping and single-donor totals can reveal amounts by inference. The [13 transaction links](https://matchlock-esde.onrender.com/#evidence) show activity, not plaintext amounts.
+On BSC testnet, the [SDK denied a separate wallet](evidence/observer.log) access to one donor receipt. Addresses and timing remain public. Wrapping and single-donor totals can reveal amounts by inference. The [20 transaction links](https://matchlock-esde.onrender.com/#evidence) show activity, not plaintext amounts.
 
 [Architecture and risks](docs/architecture.md) · [Run locally](#local-setup) · [Test tokens](#get-test-tokens) · [Test output](evidence/tests.log) · [Mobile checks](evidence/accessibility.log)
 
@@ -116,7 +116,7 @@ All eight chain 97 receipts returned status 1. The sponsor and beneficiary repor
 
 ## Round 2 · Full reserve used · 26 December 2026
 
-[Second vault](https://testnet.bscscan.com/address/0x90d801c49d1d042c135a4e72d788ad4334f438ad) · [Open both timelines](https://matchlock-esde.onrender.com/#evidence)
+[Second vault](https://testnet.bscscan.com/address/0x90d801c49d1d042c135a4e72d788ad4334f438ad) · [Open all timelines](https://matchlock-esde.onrender.com/#evidence)
 
 The gift exceeded the sponsor’s reserve. The tester reported that the full gift plus the capped match reached the beneficiary and no refund was due. The five public receipts confirm execution. Amounts were checked privately in the wallet. All five receipts returned status 1.
 
@@ -128,9 +128,25 @@ The gift exceeded the sponsor’s reserve. The tester reported that the full gif
 | Round finalization | 150772092 | [0x01d5da33…](https://testnet.bscscan.com/tx/0x01d5da331f8e3c362ef90672ffdd476efef39bcda416559716472370479a1c88) |
 | Beneficiary claim | 150772773 | [0x8e973488…](https://testnet.bscscan.com/tx/0x8e97348854dc275a025b395c168f12acb4f99b2ddf7a3dd74995f5fc2e746389) |
 
+## Round 3 · Two donors · 26 December 2026
+
+Two donor wallets each recorded one gift. The tester checked both private receipts, confirmed the beneficiary received the payout and the sponsor received the unused reserve, and reported zero remaining on both claims. Public receipts confirm execution. Amounts were checked privately. Both donor accounts were controlled by the tester. This checks account separation, not independent adoption.
+
+| Action | Block | Transaction |
+| --- | --- | --- |
+| Vault deployment | 150801823 | [0xaac34fb2…](https://testnet.bscscan.com/tx/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) |
+| Sponsor deposit | 150802403 | [0x461c7afc…](https://testnet.bscscan.com/tx/0x461c7afc6e8c89ca85d2005071148e5150be627abfda78f8eb8ecc47bd8a9618) |
+| First donor deposit | 150803611 | [0x66da5f6d…](https://testnet.bscscan.com/tx/0x66da5f6da55052462772ebf1677c6ff9a601d3ad54f248852a620eaafcb11ea7) |
+| Second donor deposit | 150804366 | [0xd6a5c8dc…](https://testnet.bscscan.com/tx/0xd6a5c8dc540f7c7f447b92683b1ead8255f8c443c9cfec40e52cd594191b16af) |
+| Round finalization | 150804957 | [0x838e985c…](https://testnet.bscscan.com/tx/0x838e985cfd55f4ad84f6e994e0b5dbe1d60449dc991eed1c369ac186db012dbc) |
+| Beneficiary claim | 150805485 | [0x50f974d0…](https://testnet.bscscan.com/tx/0x50f974d061bf786024e637b69c4c6b59329c09d327c2c709549df3f3fd78f9ee) |
+| Sponsor refund | 150806098 | [0xbf7e5b67…](https://testnet.bscscan.com/tx/0xbf7e5b671fcc07c1c1f530dd610e2396d48a25f7b53111c96d0b3126d17948ed) |
+
+Run `node scripts/expiry.mjs` with a historical BSC testnet RPC to reproduce the [operator checks](evidence/expiry.log). All three permissions were active at approval and inactive after their deadlines. The donation window closed at the same time as donor permissions expired, so this does not test reauthorisation during an open campaign.
+
 ## Read-only stress checks
 
-Run `npm --prefix chain run compile` then `node scripts/stress.mjs`. The script pins one live BSC testnet block and reads the first campaign by default. Add `--second` to read the second vault. It checks the access list for four encrypted values across the sponsor, donor, beneficiary and an unrelated address. Public decryption must be disabled. It simulates late deposits, repeated finalization and both claim paths using eth_call. No key is required. See [the recorded run](evidence/stress.log).
+Run `npm --prefix chain run compile` then `node scripts/stress.mjs`. The script pins one live BSC testnet block and reads the first campaign by default. Add `--second` for the second vault or `--third` for the [two-donor checks](evidence/third-stress.log). It checks the access list for four encrypted values across the sponsor, donor, beneficiary and an unrelated address. Public decryption must be disabled. It simulates late deposits, repeated finalization and both claim paths using eth_call. No key is required. See [the recorded run](evidence/stress.log).
 
 A separate constructor simulation uses synthetic inputs and the configured wrapper to exercise an above-cap payout, retry and refund. This checks that the chain accepts those operations. Only local mock-FHE tests assert the resulting amounts. A read of the access list does not test a live decryption request.
 

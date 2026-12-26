@@ -55,12 +55,12 @@ try {
       "500",
     ]);
     await page.evaluate(() => (location.hash = "evidence"));
-    await see("Two matching rounds");
+    await see("Three matching rounds");
     const links = await page
       .locator(".timeline a")
       .evaluateAll((nodes) => nodes.map((n) => n.href));
-    assert.equal(new Set(links).size, 13);
-    assert.equal(links.length, 13);
+    assert.equal(new Set(links).size, 20);
+    assert.equal(links.length, 20);
     assert.ok(
       links.every((link) =>
         /^https:\/\/testnet\.bscscan\.com\/tx\/0x[a-f0-9]{64}$/.test(link),

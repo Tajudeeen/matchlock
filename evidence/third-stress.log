@@ -1,0 +1,9 @@
+BSC testnet 150806454 0xdbcdc58c221bf40e343690d406ee040fdb1e7787
+gift receipt ACL passed for all 5 tested accounts. Public decryption disabled.
+second gift receipt ACL passed for all 5 tested accounts. Public decryption disabled.
+reserve ACL passed for all 5 tested accounts. Public decryption disabled.
+beneficiary remainder ACL passed for all 5 tested accounts. Public decryption disabled.
+sponsor remainder ACL passed for all 5 tested accounts. Public decryption disabled.
+Repeated finalization and late sponsor, donor and observer deposits rejected before proof processing.
+Both claim paths simulated successfully. No signature, broadcast, decryption or balance change.
+Separate synthetic probe accepted: wrap 7, reserve 2, gifts 5, encrypted min/add/sub, payout, retry and refund. Host acceptance only. No decrypted outputs.
