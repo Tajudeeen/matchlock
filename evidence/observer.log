@@ -1,0 +1,3 @@
+BSC testnet, pilot 2, existing donor receipt 0. Disposable observer.
+Observer signed its own viewing permit.
+NotEntitledError Account [redacted] is not entitled to decrypt encrypted value [redacted] on contract [redacted]. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value.

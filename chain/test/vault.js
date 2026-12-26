@@ -41,6 +41,81 @@ describe("MatchVault / Hardhat local FHE simulation", function () {
       await send(asset.connect(u).setOperator(v.target, t + 100));
     }
   });
+  describe("Frozen comparison v1", function () {
+    for (const [index, c] of require("../benchmark.json").cases.entries()) {
+      it(
+        "case " +
+          (index + 1) +
+          " compares formula, public model, vault and receipt access",
+        async () => {
+          const { reserve, gifts, pay, refund } = c;
+          const sum = gifts.reduce((a, n) => a + n, 0),
+            match = Math.min(sum, reserve);
+          assert.deepEqual([sum + match, reserve - match], [pay, refund]);
+          const ledger = { entries: [], left: reserve, paid: 0, returned: 0 };
+          for (const gift of gifts) {
+            const extra = Math.min(ledger.left, gift);
+            ledger.left -= extra;
+            ledger.entries.push({ gift, extra });
+          }
+          let payoutClaimed = false,
+            refundClaimed = false;
+          if (reserve) await deposit(s, reserve);
+          await advance(t);
+          for (const [i, n] of gifts.entries()) {
+            await deposit(donors[i], n);
+            const h = await v.receipt(donors[i].address, 0);
+            assert.equal(await read(h, donors[i]), BigInt(n));
+            await assert.rejects(
+              read(h, x),
+              /not authorized|not allowed|not permitted|not ACL|not.*access|ACL.*denied/i,
+            );
+          }
+          await advance(t + 100);
+          await send(v.finalize());
+          assert.equal(await read(v.due(), b), BigInt(pay));
+          assert.equal(await read(v.unused(), s), BigInt(refund));
+          for (const flag of [false, true, false, true]) {
+            if (flag && !refundClaimed) {
+              ledger.returned += ledger.left;
+              refundClaimed = true;
+            }
+            if (!flag && !payoutClaimed) {
+              ledger.paid += ledger.entries.reduce(
+                (a, e) => a + e.gift + e.extra,
+                0,
+              );
+              payoutClaimed = true;
+            }
+            await send(v.connect(x).claim(flag));
+          }
+          assert.deepEqual([ledger.paid, ledger.returned], [pay, refund]);
+          assert.equal(
+            await read(asset.confidentialBalanceOf(b.address), b, asset),
+            BigInt(pay),
+          );
+          assert.equal(
+            await read(asset.confidentialBalanceOf(s.address), s, asset),
+            BigInt(1000 - reserve + refund),
+          );
+          console.log(
+            "case",
+            index + 1,
+            "payout",
+            pay,
+            "refund",
+            refund,
+            "direct gift reads formula/public/outsider",
+            gifts.length,
+            ledger.entries.length,
+            0,
+            "donor reads",
+            gifts.length,
+          );
+        },
+      );
+    }
+  });
   for (const [r, g] of [
     [5, [2]],
     [2, [5]],
