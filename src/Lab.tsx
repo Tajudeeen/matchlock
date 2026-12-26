@@ -399,7 +399,14 @@ export default function Lab({ address: hash }: { address?: string }) {
       if (typeof n !== "bigint")
         throw Error("Amount not verified. Try again after synchronization.");
       reveal(
-        kind +
+        ((
+          {
+            unused: "Remaining refund",
+            due: "Remaining payout",
+            receipt: "Your receipt",
+            reserve: "Funded reserve",
+          } as Record<string, string>
+        )[kind] ?? kind) +
           " · " +
           fmt(n) +
           " cUSDCMock" +
@@ -409,6 +416,17 @@ export default function Lab({ address: hash }: { address?: string }) {
       sdk.terminate();
     }
   }
+  const actionLabel = (kind: string) =>
+    (
+      ({
+        Authorize: "Allow vault access",
+        Deposit: owner ? "Fund reserve" : "Contribute",
+        Finalize: "Calculate payouts",
+        "Return reserve": "Refund sponsor",
+        Revoke: "Remove spending permission",
+        Deploy: "Create campaign",
+      }) as Record<string, string>
+    )[kind] ?? kind;
   const btn = (kind: string) => (
     <button
       type="button"
@@ -424,7 +442,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         }
       }}
     >
-      {kind}
+      {actionLabel(kind)}
     </button>
   );
   const deposit = owner
@@ -568,7 +586,7 @@ export default function Lab({ address: hash }: { address?: string }) {
             />
             {!hash ? (
               <>
-                <h2>Deploy a matching vault</h2>
+                <h2>Start a campaign</h2>
                 <p>
                   Your account will be the sponsor. Terms are public and
                   permanent. Use test wallets only.
@@ -624,7 +642,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                     />
                   </label>
                   <button className="wide" disabled={!!pending || !!busy}>
-                    Review deployment
+                    Review campaign
                   </button>
                 </form>
               </>
@@ -746,7 +764,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                       className="link"
                       onClick={() => review("Revoke")}
                     >
-                      Revoke token permission
+                      Remove spending permission
                     </button>
                   )}
                   {s.phase === "Ready to close" && btn("Finalize")}
@@ -763,7 +781,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                         disabled={!!busy || !/^\d+$/.test(index)}
                         onClick={() => run(() => unlock("receipt"))}
                       >
-                        Reveal receipt
+                        {owner ? "View my deposit" : "View my contribution"}
                       </button>
                     </>
                   )}
@@ -773,7 +791,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                       disabled={!!busy}
                       onClick={() => run(() => unlock("reserve"))}
                     >
-                      Reveal original reserve
+                      Check funded reserve
                     </button>
                   )}
                   {s.phase === "Finalized" && (owner || recipient) && (
@@ -784,7 +802,9 @@ export default function Lab({ address: hash }: { address?: string }) {
                         run(() => unlock(owner ? "unused" : "due"))
                       }
                     >
-                      Reveal remaining entitlement
+                      {owner
+                        ? "Check remaining refund"
+                        : "Check remaining payout"}
                     </button>
                   )}
                   {result && (
@@ -814,7 +834,10 @@ export default function Lab({ address: hash }: { address?: string }) {
         )}
       </section>
       {confirm && (
-        <Dialog title={confirm + " · testnet"} close={() => review("")}>
+        <Dialog
+          title={actionLabel(confirm) + " · testnet"}
+          close={() => review("")}
+        >
           <p>
             {confirm === "Deploy"
               ? "Role addresses will be public. Opens in " +

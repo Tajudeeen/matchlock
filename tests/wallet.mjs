@@ -57,11 +57,11 @@ try {
     .locator("textarea")
     .fill("0x3333333333333333333333333333333333333333");
   await page.locator("textarea").fill("0x" + "2".repeat(40));
-  await page.getByText("Review deployment").click();
+  await page.getByText("Review campaign").click();
   await page.getByText(/Use separate sponsor/).waitFor();
   assert.equal(await page.locator("dialog").count(), 0);
   await page.locator("textarea").fill("0x" + "3".repeat(40));
-  await page.getByText("Review deployment").click();
+  await page.getByText("Review campaign").click();
   assert.ok(
     (await page.locator("dialog").innerText()).includes("0x" + "3".repeat(40)),
   );

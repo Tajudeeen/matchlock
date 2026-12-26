@@ -99,10 +99,9 @@ function App() {
           <nav id="primary-nav" className={menu ? "shown" : ""}>
             {[
               ["home", "Overview"],
-              ["round", "Sample round"],
-              ["verify", "Verification"],
-              ["evidence", "Evidence"],
-              ["testnet", "BSC testnet"],
+              ["round", "Try Matchlock"],
+              ["evidence", "Proof"],
+              ["testnet", "Launch app"],
             ].map(([p, name]) => (
               <a
                 key={p}
@@ -118,7 +117,7 @@ function App() {
           <div className="actions">
             <a className="test" href="#testnet">
               <span className="dot" />
-              BSC testnet
+              Launch app
               <ArrowUpRight size={15} />
             </a>
             <a className="btn small" href="#create">
@@ -234,13 +233,13 @@ function Home() {
           </p>
           <div className="actions">
             <a href="#round" className="btn">
-              Try a sample round <ArrowRight size={18} />
+              Try Matchlock <ArrowRight size={18} />
             </a>
-            <a className="btn ghost" href="#evidence">
-              See proof
+            <a className="btn ghost" href="#testnet">
+              Launch app
             </a>
           </div>
-          <small>No wallet needed for the sample.</small>
+          <small>Try the sample without a wallet. Launch app uses BSC testnet tokens.</small>
         </div>
       </section>
       <MatchPreview />
@@ -611,7 +610,7 @@ function Workspace({
             </button>
             {!trial && (
               <a href="#verify">
-                Verification <ArrowRight size={15} />
+                Check the math <ArrowRight size={15} />
               </a>
             )}
           </div>

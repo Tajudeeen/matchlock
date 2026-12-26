@@ -68,7 +68,7 @@ try {
     );
     await fits();
     await page.evaluate(() => (location.hash = "home"));
-    await click("Try a sample round");
+    await page.locator(".hero a[href='#round']").click();
     await see("Make a sample gift");
     await fits();
     await page.getByLabel("Gift amount").fill("0");

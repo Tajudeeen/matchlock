@@ -1,18 +1,28 @@
 # Matchlock
 
-**Private matching escrow for one sponsor and one beneficiary. Test assets only.**
+Matchlock helps campaign organisers pay one beneficiary and return unused funds to one sponsor without collecting a spreadsheet of individual gift amounts. The sponsor matches each gift 1:1 until the reserve runs out.
 
-[Open Matchlock](https://matchlock-esde.onrender.com/) · [Try the sample without a wallet](https://matchlock-esde.onrender.com/#round) · [Open BSC testnet](https://matchlock-esde.onrender.com/#testnet)
+[**Try Matchlock without a wallet**](https://matchlock-esde.onrender.com/#round) · [Inspect two completed rounds](https://matchlock-esde.onrender.com/#evidence) · [Launch on BSC testnet](https://matchlock-esde.onrender.com/#testnet)
 
-A sponsor puts up a reserve. Matchlock matches donations one for one up to that reserve and calculates how much the beneficiary can claim and how much goes back to the sponsor.
+## Try one payout
 
-![Matchlock interactive matching example](evidence/overview.webp)
+1. Open the sample above. If you have tried it before, reset the example. The library already has 200 in gifts and a sponsor has reserved 500.
+2. Enter **150**, choose **Review gift**, then **Confirm gift**.
+3. Choose **Close sample round** and **Close and calculate**. Pay the library **700** and return **150** to the sponsor. Refresh to see both payments marked settled.
 
-The sample uses fictional balances stored in your browser. The testnet workspace requires a browser wallet and test tokens. [Inspect both testnet rounds without a wallet](https://matchlock-esde.onrender.com/#evidence).
+The sample runs locally with fictional, visible amounts. The live app uses Zama on BSC testnet with test tokens and a browser wallet. Never use real funds.
 
-For an offline copy of the sample, follow the local setup below and open `offline/Matchlock.html`.
+![Matchlock showing 350 in gifts, 350 matched, 700 for the library and 150 left](evidence/overview.webp)
 
-[Architecture and security review](docs/architecture.md) · [Second vault checks](evidence/second-stress.log) · [Mobile accessibility checks](evidence/accessibility.log)
+## Why use a contract?
+
+The [Funding the Commons retrospective](https://www.fundingthecommons.io/funding-internet-freedom/) describes how reconciling donations and matching funds went wrong. Matchlock handles a narrower case. It only settles money credited to its own vault. It cannot verify external pledges or recreate that campaign’s quadratic allocation.
+
+A spreadsheet, a public escrow model and Matchlock all got [six payout and refund pairs](docs/protocol.md) right. Both escrow designs handled repeat claims. In local mock-FHE tests, donors could read all ten of their own receipts across the cases. An unrelated wallet could read none.
+
+On BSC testnet, the [SDK denied a separate wallet](evidence/observer.log) access to one donor receipt. Addresses and timing remain public. Wrapping and single-donor totals can reveal amounts by inference. The [13 transaction links](https://matchlock-esde.onrender.com/#evidence) show activity, not plaintext amounts.
+
+[Architecture and risks](docs/architecture.md) · [Run locally](#local-setup) · [Test tokens](#get-test-tokens) · [Test output](evidence/tests.log) · [Mobile checks](evidence/accessibility.log)
 
 ## Test the workflow with a campaign organiser
 
@@ -26,10 +36,12 @@ Notes are temporary. Participants can copy a reply privately or choose to post p
 
 1. Start the Open Library Fund sample. Its reserve is 500 and prior gifts are 80 and 120. Choose the suggested 150 gift.
 2. Review and confirm. Reveal example entries if desired. Close the round and settle both legs. Expect 700 for the library and 150 for the sponsor.
-3. Inspect Verification. Reset the example and give 500 instead. The match stops at 500 and the sponsor refund is zero.
+3. Choose Check the math. Reset the example and give 500 instead. The match stops at 500 and the sponsor refund is zero.
 4. Create a separate round with custom labels and reserve. Creating or resetting replaces this device's previous fictional round. No sample data is used for onchain execution.
 
 ## Local setup
+
+After building the offline sample, open `offline/Matchlock.html`.
 
 Node 24 and npm 11 were used. The Solidity project has its own lockfile. From the project root run
 
@@ -124,10 +136,10 @@ A separate constructor simulation uses synthetic inputs and the configured wrapp
 
 ## Evidence and limits
 
-- evidence/tests.log records 13 local Hardhat mock-FHE cases and 9 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
+- evidence/tests.log records 19 local Hardhat mock-FHE cases and 9 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
-- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. Live wallet recovery and unauthorized decryption checks remain unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
+- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. Live wallet recovery remains unverified. See the [single-receipt observer test](docs/protocol.md#separate-live-permission-check) for the scope of the live denial. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
 - No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
 - No independent adoption claims. The fictional scenario uses a capped 1:1 match. The historical campaign used quadratic allocation.
 
