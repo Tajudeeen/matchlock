@@ -2,7 +2,13 @@
 
 **Private matching escrow for one sponsor and one beneficiary. Test assets only.**
 
-Run npm run offline after the setup below. Open offline/Matchlock.html in a modern browser for the offline walkthrough. It contains only fictional balances in local storage. It never connects to a wallet. Use the source build for the experimental wallet workspace.
+[Open Matchlock](https://matchlock-esde.onrender.com/) · [Try the sample without a wallet](https://matchlock-esde.onrender.com/#round) · [Open BSC testnet](https://matchlock-esde.onrender.com/#testnet)
+
+A sponsor puts up a reserve. Matchlock matches donations one for one up to that reserve and calculates how much the beneficiary can claim and how much goes back to the sponsor.
+
+The sample uses fictional balances stored in your browser. The testnet workspace requires a browser wallet and test tokens. The full settlement flow is still awaiting live wallet verification.
+
+For an offline copy of the sample, follow the local setup below and open `offline/Matchlock.html`.
 
 ## Walkthrough
 
