@@ -185,7 +185,14 @@ describe("MatchVault / Hardhat local FHE simulation", function () {
     await send(asset.connect(d).setOperator(v.target, t + 5));
     await advance(t + 6);
     assert.equal(await asset.isOperator(d.address, v.target), false);
-    await assert.rejects(deposit(d, 3), /ERC7984UnauthorizedSpender/);
+    const expectedError = asset.interface.encodeErrorResult(
+      "ERC7984UnauthorizedSpender",
+      [d.address, v.target],
+    );
+    await assert.rejects(deposit(d, 3), (error) => {
+      assert.equal(error.data, expectedError);
+      return true;
+    });
     assert.equal(await v.next(d.address), 0n);
     assert.equal(await read(v.reserve(), s), 5n);
     await send(asset.connect(d).setOperator(v.target, t + 30));

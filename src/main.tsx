@@ -861,7 +861,7 @@ function Verify({ r }: { r: Round }) {
           </p>
           <h3>BSC testnet</h3>
           <p>
-            Three rounds completed on BSC testnet. Security review is still
+            Three rounds completed on BSC testnet. Independent audit is still
             pending.
           </p>
           <a href="#testnet">
