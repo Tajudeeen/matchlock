@@ -39,6 +39,20 @@ try {
       path: "evidence/home" + width + ".png",
       fullPage: true,
     });
+    const slider = page.getByRole("slider", { name: /Sample gifts/ });
+    await slider.press("End");
+    await see("1,500");
+    await slider.press("Home");
+    assert.deepEqual(await page.locator(".totals strong").allTextContents(), [
+      "0",
+      "0",
+      "500",
+    ]);
+    await page.evaluate(() => (location.hash = "evidence"));
+    await see("Follow a matching round");
+    assert.equal(await page.locator(".timeline a").count(), 8);
+    await fits();
+    await page.evaluate(() => (location.hash = "home"));
     await click("Try a sample round");
     await see("Make a sample gift");
     await fits();

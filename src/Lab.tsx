@@ -11,6 +11,7 @@ import {
 import { Note, LinkOut, Dialog } from "./common";
 import vault from "./vault.json";
 import { parse, fmt } from "./domain";
+import { Landscape } from "./Landscape";
 import TestTokens from "./TestTokens";
 import { wrapper as token, faucet } from "./tokenSetup";
 const tokenAbi = [
@@ -431,17 +432,18 @@ export default function Lab({ address: hash }: { address?: string }) {
     : s?.eligible && s.phase === "Open";
   return (
     <div className="slim">
-      <div className="intro">
+      <div className="intro vista">
+        <Landscape />
         <div className="eyebrow">Experimental · Chain 97</div>
-        <h1>Testnet workspace</h1>
+        <h1>{hash ? "Campaign workspace" : "Testnet workspace"}</h1>
         <p>
           Wallet transactions use test gas. Use a disposable wallet with tBNB
           and test tokens. <a href="#evidence">Inspect a completed round</a>.
           Never send real assets.
         </p>
-        <a href="#round">Use the wallet-free sample instead →</a>
+        <a href="#round">Try without a wallet →</a>
       </div>
-      <section className="card">
+      <section className="card walletPanel">
         <div className="row">
           <h3>{s ? "BSC testnet" : "Connect to continue"}</h3>
           <button

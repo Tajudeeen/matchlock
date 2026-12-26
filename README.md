@@ -6,6 +6,8 @@
 
 A sponsor puts up a reserve. Matchlock matches donations one for one up to that reserve and calculates how much the beneficiary can claim and how much goes back to the sponsor.
 
+![Matchlock interactive matching example](evidence/overview.webp)
+
 The sample uses fictional balances stored in your browser. The testnet workspace requires a browser wallet and test tokens. [Inspect the first testnet round without a wallet](https://matchlock-esde.onrender.com/#evidence).
 
 For an offline copy of the sample, follow the local setup below and open `offline/Matchlock.html`.

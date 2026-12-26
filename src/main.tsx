@@ -93,7 +93,8 @@ function App() {
             ].map(([p, name]) => (
               <a
                 key={p}
-                className={route === p ? "active" : ""}
+                aria-current={route.split("/")[0] === p ? "page" : undefined}
+                className={route.split("/")[0] === p ? "active" : ""}
                 onClick={() => setMenu(false)}
                 href={"#" + p}
               >
@@ -111,6 +112,7 @@ function App() {
               <Plus size={17} /> Create round
             </a>
             <button
+              aria-expanded={menu}
               aria-label="Menu"
               className="icon mobile"
               onClick={() => setMenu(!menu)}
@@ -152,6 +154,51 @@ function App() {
     </>
   );
 }
+function MatchPreview() {
+  const [total, change] = useState(350);
+  const a = amounts({
+    ...sample(),
+    reserve: "500",
+    gifts: total ? [{ name: "Example", value: String(total) }] : [],
+  });
+  return (
+    <section aria-label="Matching calculator" className="matchPreview">
+      <div className="control">
+        <label htmlFor="giftRange">
+          Sample gifts <strong>{total} units</strong>
+        </label>
+        <input
+          type="range"
+          min="0"
+          max="1000"
+          step="10"
+          value={total}
+          id="giftRange"
+          onChange={(e) => change(Number(e.target.value))}
+        />
+        <div className="marks">
+          <span>0</span>
+          <span>500 cap</span>
+          <span>1,000</span>
+        </div>
+      </div>
+      <div className="totals" aria-live="polite">
+        <div>
+          <span>Sponsor match</span>
+          <strong>{fmt(a.match)}</strong>
+        </div>
+        <div>
+          <span>Beneficiary gets</span>
+          <strong>{fmt(a.payout)}</strong>
+        </div>
+        <div>
+          <span>Unused reserve</span>
+          <strong>{fmt(a.refund)}</strong>
+        </div>
+      </div>
+    </section>
+  );
+}
 function Home() {
   return (
     <>
@@ -164,25 +211,30 @@ function Home() {
           <h1>
             Give privately.
             <br />
-            <em>Double the impact.</em>
+            <em>Get matched.</em>
           </h1>
           <p>
-            Match every eligible gift up to a sponsor’s limit, without
-            publishing individual donation amounts.
+            Sponsors match gifts up to a limit. Matchlock calculates the payout
+            and refund while keeping individual amounts encrypted.
           </p>
           <div className="actions">
             <a href="#round" className="btn">
               Try a sample round <ArrowRight size={18} />
             </a>
-            <a className="btn ghost" href="#create">
-              Create round
+            <a className="btn ghost" href="#evidence">
+              See proof
             </a>
           </div>
-          <small>
-            No wallet needed. <a href="#trial">Run the organiser test →</a>
-          </small>
+          <small>No wallet needed for the sample.</small>
         </div>
       </section>
+      <MatchPreview />
+      <div className="previewFoot">
+        <span>Move the slider to see how the 500-unit cap works.</span>
+        <a href="#trial">
+          Run the organiser test <ArrowRight size={16} />
+        </a>
+      </div>
       <section className="how">
         <div className="row">
           <h2>How matching works</h2>
@@ -206,7 +258,7 @@ function Home() {
               [
                 Scale,
                 "Settle once",
-                "The vault calculates the match, pays the beneficiary and returns unused funds to the sponsor.",
+                "The vault calculates the payout and refund. Each can be claimed separately.",
               ],
             ] as const
           ).map(([Icon, title, body], i) => (
@@ -248,7 +300,8 @@ function Intro({
   body: string;
 }) {
   return (
-    <div className="intro">
+    <div className="intro vista">
+      <Landscape />
       <div className="eyebrow">{tag}</div>
       <h1>{title}</h1>
       <p>{body}</p>
@@ -453,16 +506,29 @@ function Workspace({
             : r.goal
         }
       />
-      <div className="trialStep" role="status">
-        <strong>
-          {r.closed
+      <ol className="pathSteps" aria-label="Round progress">
+        {["Give", "Close", "Settle"].map((label, i) => {
+          const stage = r.closed
             ? r.paid && r.returned
-              ? "Round settled"
-              : "3 / 3 · Settle"
+              ? 3
+              : 2
             : r.gifts.some((g) => g.name === "You")
-              ? "2 / 3 · Close"
-              : "1 / 3 · Give"}
-        </strong>
+              ? 1
+              : 0;
+          return (
+            <li
+              key={label}
+              aria-current={stage === i ? "step" : undefined}
+              className={stage > i ? "complete" : ""}
+            >
+              <span>{stage > i ? "✓" : i + 1}</span>
+              {label}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="trialStep" role="status">
+        {r.paid && r.returned && <strong>Round settled</strong>}
         <span>
           {r.closed
             ? r.paid && r.returned
@@ -473,7 +539,7 @@ function Workspace({
               : "Choose an amount and review your sample gift."}
         </span>
       </div>
-      <div className="layout">
+      <div className="layout campaignLayout">
         <div>
           <div className="card">
             <div className="row">
@@ -781,50 +847,50 @@ function Evidence() {
         <LinkOut href="https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1">
           View vault contract
         </LinkOut>
-        <ol>
-          <li style={{ marginBlock: "12px" }}>
+        <ol className="timeline">
+          <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195">
               Vault deployment
             </LinkOut>{" "}
             <small>Block 150751283</small>
           </li>
-          <li style={{ marginBlock: "12px" }}>
+          <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0xc8f93465e88eaef2583fa7cad1e9ca6eb353fefc103d8a2ebad8f115c09a75cd">
               Sponsor deposit
             </LinkOut>{" "}
             <small>Block 150752023</small>
           </li>
-          <li style={{ marginBlock: "12px" }}>
+          <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0xe4cd3afca4da931da3b1d391811b318d05b77b9fd75ee613bf22d98e1a76aa8f">
               Donor deposit
             </LinkOut>{" "}
             <small>Block 150756211</small>
           </li>
-          <li style={{ marginBlock: "12px" }}>
+          <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79">
               Round finalization
             </LinkOut>{" "}
             <small>Block 150758008</small>
           </li>
-          <li style={{ marginBlock: "12px" }}>
+          <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed">
               Beneficiary claim
             </LinkOut>{" "}
             <small>Block 150758831</small>
           </li>
-          <li style={{ marginBlock: "12px" }}>
+          <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02">
               Sponsor refund claim
             </LinkOut>{" "}
             <small>Block 150759398</small>
           </li>
-          <li style={{ marginBlock: "12px" }}>
+          <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b">
               Beneficiary retry 1
             </LinkOut>{" "}
             <small>Block 150759779</small>
           </li>
-          <li style={{ marginBlock: "12px" }}>
+          <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7">
               Beneficiary retry 2
             </LinkOut>{" "}
