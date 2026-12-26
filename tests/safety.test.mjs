@@ -1,0 +1,71 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  terms,
+  pendingKey,
+  recentKey,
+  remember,
+  readRounds,
+  verifyAccount,
+  deadline,
+} from "../src/roundSafety.ts";
+const addr = (d) => "0x" + d.repeat(40);
+const [s, b, d, t] = ["1", "2", "3", "4"].map(addr);
+test("reject invalid, duplicate, conflicting and oversized public rosters before review", () => {
+  assert.deepEqual(terms(s, t, b, d), { recipient: b, donors: [d] });
+  for (const list of [
+    "",
+    d + "," + d,
+    s,
+    t,
+    b,
+    addr("0"),
+    "0x123",
+    Array.from(
+      { length: 51 },
+      (_, i) => "0x" + (i + 1).toString(16).padStart(40, "0"),
+    ).join("\n"),
+  ])
+    assert.throws(() => terms(s, t, b, list));
+});
+test("account and network must still match before signing", async () => {
+  const wallet = (chain, accounts) => ({
+    request: async ({ method }) =>
+      method === "eth_chainId" ? chain : accounts,
+  });
+  await verifyAccount(wallet("0x61", [s]), s);
+  for (const w of [
+    wallet("0x38", [s]),
+    wallet("0x61", [b, s]),
+    wallet("0x61", []),
+  ])
+    await assert.rejects(verifyAccount(w, s), /changed/);
+});
+test("separate wallet records, bounded bookmarks, reject malformed saved links", () => {
+  assert.notEqual(pendingKey(s), pendingKey(b));
+  assert.notEqual(recentKey(s), recentKey(b));
+  let rounds = [];
+  for (let n = 1; n <= 22; n++)
+    rounds = remember(rounds, {
+      name: "Pilot",
+      hash: "0x" + n.toString(16).padStart(64, "0"),
+      role: "Sponsor",
+      end: 1,
+    });
+  assert.equal(rounds.length, 20);
+  assert.equal(
+    remember(rounds, { ...rounds[0], name: "New" })[1].hash,
+    rounds[1].hash,
+  );
+  assert.deepEqual(readRounds("bad"), []);
+  assert.deepEqual(
+    readRounds(
+      JSON.stringify([{ ...rounds[0], hash: "javascript:bad" }, ...rounds]),
+    ),
+    rounds,
+  );
+});
+test("chain time countdown stops at the boundary", () => {
+  assert.equal(deadline(3662, 1), "01:01:01");
+  assert.match(deadline(100, 100), /Refresh/);
+});

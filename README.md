@@ -61,6 +61,22 @@ Open the full web app at `/#testnet` with an injected EVM wallet. Use separate d
 4. After the deadline, refresh and finalize once. Expand **Claim payout or return reserve**. Anyone may call both settlement legs with test gas. Fixed recipients can privately check their respective remaining entitlements. Repeat attempts only request the residual amount and can still cost gas. Confirmation is not proof of movement. Compare authorized before/after balances in a compatible token client.
 5. Save transaction links and redacted results. On failure use the pending link to check receipt and wallet history before resubmitting. Dropped or replaced transactions can require manual reconciliation. Never post decryption material, secret keys or personal donor records.
 
+## Returning to a campaign
+
+Open a verified round and expand **My campaigns** to save a local name. The shared link contains only the deployment transaction hash. Labels and bookmarks stay in this browser, grouped by account, and are readable by other users of the device. Keep the original link as a backup. Older deployments may also appear under the shared legacy resume link.
+
+The timer estimates the window from the latest block read at refresh. Refresh at a boundary. The contract uses block time. At settlement, the sponsor and beneficiary should reveal their remaining entitlement before requesting a claim. Anyone may submit the transaction, but the recipient is fixed.
+
+## Safety review and recovery
+
+This is a developer review of the pilot, not an independent audit.
+
+- **Deposits.** Sponsor funding ends at opening. Only listed donors can deposit during the gift window. Each sender has a nonce. An overdraw can produce a zero receipt. Decrypt the receipt before retrying. Expired operator access affects new deposits only.
+- **Custody.** Send tokens only through Deposit. Direct transfers are outside the ledger and may remain stuck permanently. There is no early refund or emergency recovery. A valid but inaccessible beneficiary address cannot be corrected after deployment. Check every address in the wallet and review screen.
+- **Settlement.** Anyone can finalize after close. Claims subtract the amount actually moved. A mined claim alone cannot establish the amount. Recheck the remaining entitlement and recipient balance. A zero entitlement requires no further claim.
+- **Recovery.** Reconnect the original wallet and use Check pending transaction. A missing receipt is inconclusive. Check wallet history and the explorer for replacements. Clearing a local reminder never cancels a transaction. Legacy pending records created before account isolation can appear across accounts until resolved. Avoid concurrent writes from multiple tabs.
+- **Trust.** The browser relies on the wallet RPC for chain state and deployment verification, and the configured confidential token and Zama infrastructure for computation and access. A matching bytecode prefix is a compatibility check. No off-chain identity or donor independence is verified. Avoid real assets.
+
 ## Financial rules
 
 Before close only actual token receipts enter the relevant encrypted ledger. Match is the smaller of gifts and reserve. Beneficiary receives gifts plus match. Sponsor receives reserve less match. Both claims reduce liabilities by actual movement. Replay protection is per sender and deposit nonce. Only a single asset is accepted. The demo relies on the confidential token supply fitting uint64 and having standard transfer semantics.
@@ -84,8 +100,8 @@ All eight chain 97 receipts returned status 1. The sponsor and beneficiary repor
 
 ## Evidence and limits
 
-- evidence/tests.log records 11 local Hardhat mock-FHE cases and 3 Node ledger tests and 2 token setup tests. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
-- evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. No actual mobile wallet was tested.
+- evidence/tests.log records 11 local Hardhat mock-FHE cases and 9 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
+- evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
 - A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. Live wallet recovery, above-cap settlement and unauthorized decryption checks remain unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
 - No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
@@ -103,7 +119,7 @@ After compiling the contracts run `npm run check:input`. The Node SDK prepares a
 
 The web workspace reads the connected wallet's public gas balance and operator permission. It rechecks the authority, deadline and expected deposit nonce after encryption. A wallet signature is still required for each write. The SDK proof check used Node, not the browser wallet flow.
 
-### Remaining live acceptance run
+### Reproducing the first round
 
 Use a disposable sponsor, donor and beneficiary, each with test gas. The sponsor needs 5 cUSDCMock, and the donor needs 2 cUSDCMock, both shielded using the setup above or acquired separately. Confirm the wallet and testnet address before every signature. Use the full web build, never the offline walkthrough. Save the deployment link.
 

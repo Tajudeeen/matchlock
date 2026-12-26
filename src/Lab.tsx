@@ -6,7 +6,6 @@ import {
   getAddress,
   formatEther,
   ZeroHash,
-  ZeroAddress,
   type ContractTransactionResponse,
 } from "ethers";
 import { Note, LinkOut, Dialog } from "./common";
@@ -34,13 +33,20 @@ type Session = {
   authorized?: boolean;
   eligible?: boolean;
   phase?: string;
+  clock?: number;
   n?: bigint;
 };
 const eth = () => (window as any).ethereum;
 const now = async (p: BrowserProvider) =>
   (await p.getBlock("latest"))!.timestamp;
 const recentKey = "ml-deployment";
-const pendingKey = "ml-pending";
+import {
+  pendingKey as pendingFor,
+  terms,
+  verifyAccount,
+  isHash,
+} from "./roundSafety";
+import { Countdown, RoundShelf } from "./RoundTools";
 const txlink = (hash: string) => (
   <LinkOut href={etherscan + "tx/" + hash}>View transaction</LinkOut>
 );
@@ -54,7 +60,8 @@ export default function Lab({ address: hash }: { address?: string }) {
     [result, reveal] = useState(""),
     [tx, setTx] = useState(""),
     [confirm, review] = useState(""),
-    [pending, setPending] = useState(localStorage.getItem(pendingKey) || "");
+    [missing, setMissing] = useState(""),
+    [pending, setPending] = useState("");
   const [to, setTo] = useState(""),
     [list, setList] = useState(""),
     [delay, setDelay] = useState("15"),
@@ -69,7 +76,18 @@ export default function Lab({ address: hash }: { address?: string }) {
     const timer = setTimeout(() => reveal(""), 30000);
     return () => clearTimeout(timer);
   }, [result]);
-  const latest = localStorage.getItem(recentKey);
+  const pendingKey = s ? pendingFor(s.account) : "";
+  const role = owner
+    ? "Sponsor"
+    : recipient
+      ? "Beneficiary"
+      : s?.eligible
+        ? "Eligible donor"
+        : "Observer";
+  const latest =
+    s &&
+    (localStorage.getItem(recentKey + ":" + s.account) ||
+      localStorage.getItem(recentKey));
   useEffect(() => {
     const clear = () => location.reload();
     eth()?.on?.("accountsChanged", clear);
@@ -166,6 +184,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         eligible,
         authorized: await asset.isOperator(signer.address, round.target),
         n,
+        clock: Number(time) * 1000 - Date.now(),
         phase: frozen
           ? "Finalized"
           : time < start
@@ -177,6 +196,11 @@ export default function Lab({ address: hash }: { address?: string }) {
       setIndex(n ? String(n - 1n) : "");
     }
     setSession(next);
+    setPending(
+      localStorage.getItem(pendingFor(next.account)) ||
+        localStorage.getItem("ml-pending") ||
+        "",
+    );
   }
   async function track(
     t: ContractTransactionResponse,
@@ -186,21 +210,68 @@ export default function Lab({ address: hash }: { address?: string }) {
     const key = (deployment ? "new:" : step ? step + ":" : "tx:") + t.hash;
     setTx(t.hash);
     setPending(key);
-    localStorage.setItem(pendingKey, key);
+    try {
+      localStorage.setItem(pendingKey, key);
+    } catch {
+      setStatus(
+        "Storage unavailable. Save the transaction link before leaving.",
+      );
+    }
     setBusy("Broadcast. Waiting for confirmation…");
-    const receipt = await t.wait(1, 90000);
+    let receipt;
+    try {
+      receipt = await t.wait(1, 90000);
+    } catch (e: any) {
+      if (e.code === "TRANSACTION_REPLACED" && e.receipt) {
+        setTx(e.receipt.hash);
+        if (e.cancelled || e.receipt.status !== 1) {
+          clearPending(key);
+          throw Error(
+            "Wallet replaced or cancelled this action. Inspect the replacement before continuing.",
+          );
+        }
+        return complete(key, e.receipt.hash);
+      }
+      if (e.receipt?.status === 0) {
+        clearPending(key);
+        throw Error(
+          "Transaction reverted. Refresh the round and review the failed transaction.",
+        );
+      }
+      throw Error(
+        "Confirmation still unknown. Check the pending transaction below before sending anything else.",
+      );
+    }
     if (!receipt?.status) throw Error("Not confirmed. Check the transaction.");
     await complete(key);
   }
-  async function complete(key: string) {
-    localStorage.removeItem(pendingKey);
-    setPending("");
+  function clearPending(key: string) {
+    for (const k of [pendingKey, "ml-pending"])
+      if (localStorage.getItem(k) === key) localStorage.removeItem(k);
+    setPending(
+      localStorage.getItem(pendingKey) ||
+        localStorage.getItem("ml-pending") ||
+        "",
+    );
+  }
+  async function complete(key: string, confirmed = key.split(":")[1]) {
+    clearPending(key);
+    setTx(confirmed);
     if (key.startsWith("new:")) {
-      localStorage.setItem(recentKey, key.slice(4));
-      location.hash = "testnet/" + key.slice(4);
+      localStorage.setItem(recentKey + ":" + s!.account, confirmed);
+      location.hash = "testnet/" + confirmed;
       return;
     }
-    await connect();
+    setAmount("");
+    try {
+      await connect();
+    } catch {
+      setSession(undefined);
+      setError(
+        "Transaction confirmed, but refresh failed. Do not resend. Reconnect to check the receipt.",
+      );
+      return;
+    }
     if (!key.startsWith("tx:")) {
       setSetup(true);
       setStatus(
@@ -211,7 +282,6 @@ export default function Lab({ address: hash }: { address?: string }) {
       );
       return;
     }
-    setAmount("");
     setStatus(
       "Transaction confirmed. Reveal the encrypted receipt or remaining balance to verify movement.",
     );
@@ -220,13 +290,15 @@ export default function Lab({ address: hash }: { address?: string }) {
     const receipt = await s!.provider.getTransactionReceipt(
       pending.split(":")[1],
     );
-    if (!receipt)
+    if (!receipt) {
+      setMissing(pending);
       throw Error(
         "Transaction not found or pending. Check your wallet and explorer. Do not resend.",
       );
+    }
+    setMissing("");
     if (receipt.status === 0) {
-      localStorage.removeItem(pendingKey);
-      setPending("");
+      clearPending(pending);
       throw Error("Transaction reverted. Refresh before retrying.");
     }
     await complete(pending);
@@ -235,28 +307,15 @@ export default function Lab({ address: hash }: { address?: string }) {
     review("");
     if (!s || pending) throw Error("Resolve pending transactions first.");
     if (s.gas === 0n) throw Error("Add test gas and refresh before signing.");
+    await verifyAccount(eth(), s.account);
+    if (localStorage.getItem(pendingKey))
+      throw Error("Another transaction is pending. Refresh state first.");
     const time = await now(s.provider);
     if (Number(await eth().request({ method: "eth_chainId" })) !== 97)
       throw Error("Wrong chain.");
     setBusy("Review the request in your wallet…");
     if (kind === "Deploy") {
-      const donors = list
-        .split(/[\s,]+/)
-        .filter(Boolean)
-        .map((x) => getAddress(x));
-      const recipient = getAddress(to.trim());
-      if (
-        [s.account, ZeroAddress, token].includes(recipient) ||
-        !donors.length ||
-        donors.length > 50 ||
-        new Set(donors).size !== donors.length ||
-        donors.some((x) =>
-          [recipient, s.account, ZeroAddress, token].includes(x),
-        )
-      )
-        throw Error(
-          "Use distinct sponsor, beneficiary and 1–50 approved wallets.",
-        );
+      const { donors, recipient } = terms(s.account, token, to, list);
       const start = time + Number(delay) * 60;
       const factory = new ContractFactory(
         vault.abi,
@@ -287,6 +346,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       return track(await r.claim(kind === "Return reserve"));
     if (kind !== "Deposit") throw Error("Unknown action");
     const checkPermission = async () => {
+      await verifyAccount(eth(), s.account);
       if (!(await s.asset.isOperator(s.account, r.target)))
         throw Error(
           "Permission missing or expired. Refresh state and authorize again.",
@@ -318,6 +378,7 @@ export default function Lab({ address: hash }: { address?: string }) {
   }
   async function unlock(kind: string) {
     if (!s || !r) return;
+    await verifyAccount(eth(), s.account);
     const handle =
       kind === "receipt"
         ? await r.receipt(s.account, BigInt(index))
@@ -332,6 +393,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       const values = await sdk.decryption.decryptValues([
         { encryptedValue: handle, contractAddress: address },
       ]);
+      await verifyAccount(eth(), s.account);
       const n = values[handle];
       if (typeof n !== "bigint")
         throw Error("Amount not verified. Try again after synchronization.");
@@ -401,6 +463,14 @@ export default function Lab({ address: hash }: { address?: string }) {
             </button>
             <LinkOut href={faucet}>tBNB faucet</LinkOut>
           </div>
+          {setup && (
+            <p>
+              Faucet requires a mainnet balance?{" "}
+              <LinkOut href="https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/">
+                See official support options
+              </LinkOut>
+            </p>
+          )}
           {setup &&
             (s ? (
               <TestTokens
@@ -432,11 +502,40 @@ export default function Lab({ address: hash }: { address?: string }) {
             )}
           </p>
         )}
+        {pending && missing === pending && (
+          <details className="shelf">
+            <summary>Was this transaction dropped or replaced?</summary>
+            <p>
+              Check the wallet activity and explorer first. A missing receipt
+              can still arrive. Clearing this reminder cannot cancel a transfer.
+              Never repeat a deposit until you know its result.
+            </p>
+            <button
+              disabled={!!busy}
+              className="ghost"
+              onClick={() => {
+                clearPending(pending);
+                setMissing("");
+                setError("");
+                setSession(undefined);
+                setStatus(
+                  "Reminder cleared. Reconnect and check the latest receipt before signing again.",
+                );
+              }}
+            >
+              I checked the wallet · clear reminder
+            </button>
+          </details>
+        )}
         <div role="status">{busy || status}</div>
         {error && <p role="alert">{error}</p>}
         {tx && !pending && txlink(tx)}
-        {hash && <p>{txlink(hash)}</p>}
-        {latest && !hash && (
+        {hash && isHash(hash) && (
+          <p>
+            Deployment · {txlink(hash)} · <a href="#testnet">All campaigns</a>
+          </p>
+        )}
+        {latest && isHash(latest) && !hash && (
           <p>
             <a href={"#testnet/" + latest}>Resume last deployment →</a>
           </p>
@@ -456,6 +555,13 @@ export default function Lab({ address: hash }: { address?: string }) {
             <LinkOut href={etherscan + "address/" + token}>
               Inspect cUSDCMock
             </LinkOut>
+            <RoundShelf
+              key={s.account}
+              account={s.account}
+              hash={hash}
+              role={role}
+              end={s.end}
+            />
             {!hash ? (
               <>
                 <h2>Deploy a matching vault</h2>
@@ -466,7 +572,13 @@ export default function Lab({ address: hash }: { address?: string }) {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    review("Deploy");
+                    try {
+                      terms(s.account, token, to, list);
+                      setError("");
+                      review("Deploy");
+                    } catch (e) {
+                      setError((e as Error).message);
+                    }
                   }}
                 >
                   <label>
@@ -516,6 +628,13 @@ export default function Lab({ address: hash }: { address?: string }) {
               r && (
                 <>
                   <h2>{s.phase}</h2>
+                  {(s.phase === "Funding" || s.phase === "Open") && (
+                    <Countdown
+                      target={s.phase === "Funding" ? s.start! : s.end!}
+                      opening={s.phase === "Funding"}
+                      clock={s.clock!}
+                    />
+                  )}
                   <Note>
                     {s.phase === "Funding"
                       ? owner
@@ -543,6 +662,19 @@ export default function Lab({ address: hash }: { address?: string }) {
                           ? "Eligible donor"
                           : "Observer"}
                   </p>
+                  <details className="shelf">
+                    <summary>Who can see what?</summary>
+                    <p>
+                      Addresses, deadlines, participation and wrapping amounts
+                      are public. Each contributor can read their own receipt.
+                      The sponsor can read the reserve and refund. The
+                      beneficiary can read their payout. Totals can reveal an
+                      individual gift in a small round.
+                    </p>
+                    <LinkOut href={etherscan + "address/" + String(r.target)}>
+                      Vault transaction history
+                    </LinkOut>
+                  </details>
                   <small>
                     Vault · {String(r.target)}
                     <br />
@@ -558,7 +690,14 @@ export default function Lab({ address: hash }: { address?: string }) {
                     className="link"
                     onClick={() =>
                       run(async () => {
-                        await navigator.clipboard.writeText(location.href);
+                        try {
+                          await navigator.clipboard.writeText(location.href);
+                        } catch {
+                          setStatus(
+                            "Copy the full round URL from your browser address bar.",
+                          );
+                          return;
+                        }
                         setStatus(
                           "Link copied. Recipients should verify the terms.",
                         );
@@ -679,7 +818,12 @@ export default function Lab({ address: hash }: { address?: string }) {
                 " minutes for " +
                 duration +
                 " minutes. Beneficiary " +
-                to
+                to +
+                ". Approved donors · " +
+                list
+                  .trim()
+                  .split(/[\s,]+/)
+                  .join(", ")
               : confirm === "Deposit"
                 ? "Transfer up to " +
                   amount +

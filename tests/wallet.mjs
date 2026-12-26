@@ -56,7 +56,15 @@ try {
   await page
     .locator("textarea")
     .fill("0x3333333333333333333333333333333333333333");
+  await page.locator("textarea").fill("0x" + "2".repeat(40));
   await page.getByText("Review deployment").click();
+  await page.getByText(/Use separate sponsor/).waitFor();
+  assert.equal(await page.locator("dialog").count(), 0);
+  await page.locator("textarea").fill("0x" + "3".repeat(40));
+  await page.getByText("Review deployment").click();
+  assert.ok(
+    (await page.locator("dialog").innerText()).includes("0x" + "3".repeat(40)),
+  );
   await page.getByText("Continue to wallet").click();
   await page.getByText(/Add test gas/).waitFor();
   assert.deepEqual(await page.evaluate(() => window.writes), []);
@@ -117,6 +125,50 @@ try {
   assert.equal(await page.evaluate(() => window.writes.length), 1);
   console.log(
     "Mobile setup requested only the missing 8 USDCMock and stopped after wallet rejection.",
+  );
+  await page.evaluate(() => {
+    const account = "0x" + "1".repeat(40);
+    localStorage.setItem(
+      "ml-rounds:97:" + account,
+      JSON.stringify([
+        {
+          hash: "0x" + "a".repeat(64),
+          role: "Sponsor",
+          name: "Local campaign",
+          end: 1800000000,
+        },
+      ]),
+    );
+    localStorage.setItem(
+      "ml-pending:97:0x" + "2".repeat(40),
+      "tx:0x" + "b".repeat(64),
+    );
+  });
+  await page.reload();
+  await page.getByText("Connect wallet").click();
+  await page.getByText("Local campaign").waitFor();
+  assert.equal(await page.getByText("Check pending transaction").count(), 0);
+  await page
+    .getByRole("button", { name: "Remove local link for Local campaign" })
+    .click();
+  await page.getByText(/Removed local link/).waitFor();
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "ml-pending:97:0x" + "1".repeat(40),
+      "tx:0x" + "c".repeat(64),
+    );
+    const orig = window.ethereum.request;
+    window.ethereum.request = async (a) =>
+      a.method === "eth_getTransactionReceipt" ? null : orig(a);
+  });
+  await page.getByText("Refresh state").click();
+  await page.getByText("Check pending transaction").click();
+  await page.getByText(/Was this transaction dropped/).click();
+  await page.getByText(/clear reminder/).click();
+  await page.getByText("Connect wallet").waitFor();
+  assert.equal(await page.evaluate(() => window.writes.length), 0);
+  console.log(
+    "Roster review, account isolation, saved link removal and missing receipt recovery passed.",
   );
 } finally {
   await browser.close();

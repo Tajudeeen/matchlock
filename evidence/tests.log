@@ -2,19 +2,23 @@
 > matchlock@1.0.0 test
 > node --test tests/*.test.mjs && npm --prefix chain test
 
-✔ Only valid positive amounts up to six decimals (1.940842ms)
-✔ Settlement identities over 10201 reserve and donation pairs (22.152166ms)
-✔ Duplicate claims and late deposits (0.340339ms)
-✔ exact calldata for partial top-up, bounded approval, reset and wrap (133.304253ms)
-✔ wrong contract, stale balance or allowance, premature wrap stop before sending (68.918242ms)
-ℹ tests 5
+✔ Only valid positive amounts up to six decimals (1.593581ms)
+✔ Settlement identities over 10201 reserve and donation pairs (42.941316ms)
+✔ Duplicate claims and late deposits (0.415299ms)
+✔ reject invalid, duplicate, conflicting and oversized public rosters before review (15.59336ms)
+✔ account and network must still match before signing (1.201314ms)
+✔ separate wallet records, bounded bookmarks, reject malformed saved links (1.719016ms)
+✔ chain time countdown stops at the boundary (0.310276ms)
+✔ exact calldata for partial top-up, bounded approval, reset and wrap (67.948257ms)
+✔ wrong contract, stale balance or allowance, premature wrap stop before sending (40.33792ms)
+ℹ tests 9
 ℹ suites 0
-ℹ pass 5
+ℹ pass 9
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1107.081295
+ℹ duration_ms 1355.273795
 
 > chain@1.0.0 test
 > hardhat test
@@ -22,20 +26,20 @@
 
 
   MatchVault / Hardhat local FHE simulation
-    ✔ settles 5 against [2] and resists retries (828ms)
-    ✔ settles 500 against [80,120,150] and resists retries (876ms)
-    ✔ settles 500 against [80,120,450] and resists retries (700ms)
-    ✔ settles 500 against [500] and resists retries (453ms)
-    ✔ settles 500 against [] and resists retries (236ms)
-    ✔ settles 0 against [80] and resists retries (251ms)
-    ✔ settles 1 against [1] and resists retries (267ms)
-    ✔ settles 0 against [] and resists retries (240ms)
-    ✔ keeps individual gifts and settlement restricted when gifts exceed the cap (291ms)
-    ✔ protects receipts, rejects wrong roles, time, replay and overdraw (589ms)
+    ✔ settles 5 against [2] and resists retries (438ms)
+    ✔ settles 500 against [80,120,150] and resists retries (445ms)
+    ✔ settles 500 against [80,120,450] and resists retries (574ms)
+    ✔ settles 500 against [500] and resists retries (326ms)
+    ✔ settles 500 against [] and resists retries (317ms)
+    ✔ settles 0 against [80] and resists retries (337ms)
+    ✔ settles 1 against [1] and resists retries (381ms)
+    ✔ settles 0 against [] and resists retries (219ms)
+    ✔ keeps individual gifts and settlement restricted when gifts exceed the cap (277ms)
+    ✔ protects receipts, rejects wrong roles, time, replay and overdraw (333ms)
 
   Round enrollment
-    ✔ rejects a conflicted or duplicate roster and invalid window (127ms)
+    ✔ rejects a conflicted or duplicate roster and invalid window (295ms)
 
 
-  11 passing (6s)
+  11 passing (5s)
 
