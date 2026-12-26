@@ -369,7 +369,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         <h1>Testnet workspace</h1>
         <p>
           Wallet transactions use test gas. Use a disposable wallet with tBNB
-          and test tokens. Live settlement is unverified. Never send real
+          and test tokens. <a href="#evidence">Inspect a completed round</a>. Never send real
           assets.
         </p>
         <a href="#round">Use the wallet-free sample instead →</a>

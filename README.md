@@ -6,7 +6,7 @@
 
 A sponsor puts up a reserve. Matchlock matches donations one for one up to that reserve and calculates how much the beneficiary can claim and how much goes back to the sponsor.
 
-The sample uses fictional balances stored in your browser. The testnet workspace requires a browser wallet and test tokens. The full settlement flow is still awaiting live wallet verification.
+The sample uses fictional balances stored in your browser. The testnet workspace requires a browser wallet and test tokens. [Inspect the first testnet round without a wallet](https://matchlock-esde.onrender.com/#evidence).
 
 For an offline copy of the sample, follow the local setup below and open `offline/Matchlock.html`.
 
@@ -47,7 +47,7 @@ Open the full web app at `/#testnet` with an injected EVM wallet. Use separate d
 3. Review each wallet request separately. Mint the public USDCMock shortfall up to 10, approve exactly 10 for the wrapper and wrap 10 to the connected account. An existing mismatched allowance requires a reset. Mint and wrap amounts are public.
 4. After confirmation, use **Reveal balance** to verify the confidential credit. The value hides after 30 seconds. If decryption is delayed, retry the balance check before minting more. Wrapping does not contribute to a round.
 
-1. Open BSC testnet and connect as sponsor. Enter the beneficiary, 1–50 eligible wallets, funding window and donation window. Roster and times are public and permanent. Verify wallet prompts before signing. Deployment costs test gas. No deployment was sent in this build.
+1. Open BSC testnet and connect as sponsor. Enter the beneficiary, 1–50 eligible wallets, funding window and donation window. Roster and times are public and permanent. Verify wallet prompts before signing. Deployment costs test gas.
 2. Confirm the deployment, copy the link and fund before opening. Authorize the vault as operator for at most ten minutes. Deposit and privately verify the actual reserve. Revoke permission. A requested transfer can credit zero. Do not share a round as funded solely on a transaction status.
 3. Open the same link with an eligible wallet during the gift window. Refresh state after time boundaries. Confirm the beneficiary, authorize, deposit and reveal the latest private receipt. Revoke operator permission. Each newly signed gift is separate. No early withdrawals or cancellation. Never transfer directly to the contract.
 4. After the deadline, refresh and finalize once. Anyone may call both settlement legs with test gas. Fixed recipients can privately check their respective remaining entitlements. Repeat attempts only request the residual amount and can still cost gas. Confirmation is not proof of movement. Compare authorized before/after balances in a compatible token client.
@@ -57,12 +57,29 @@ Open the full web app at `/#testnet` with an injected EVM wallet. Use separate d
 
 Before close only actual token receipts enter the relevant encrypted ledger. Match is the smaller of gifts and reserve. Beneficiary receives gifts plus match. Sponsor receives reserve less match. Both claims reduce liabilities by actual movement. Replay protection is per sender and deposit nonce. Only a single asset is accepted. The demo relies on the confidential token supply fitting uint64 and having standard transfer semantics.
 
+## BSC testnet settlement · 26 December 2026
+
+[Vault on BscScan](https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1) · [Source revision](https://github.com/Tajudeeen/matchlock/tree/20c79234af4a627e8461efc0145ed4e2f88c7e89)
+
+All eight chain 97 receipts returned status 1. The sponsor and beneficiary reported the expected final balances after two extra beneficiary claims. Public receipts confirm execution. They cannot show the encrypted amounts or prove how much each claim transferred. This single round does not establish replay safety for all cases.
+
+| Action | Block | Receipt |
+| --- | ---: | --- |
+| Vault deployment | 150751283 | [0x555e7b5b…](https://testnet.bscscan.com/tx/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195) |
+| Sponsor deposit | 150752023 | [0xc8f93465…](https://testnet.bscscan.com/tx/0xc8f93465e88eaef2583fa7cad1e9ca6eb353fefc103d8a2ebad8f115c09a75cd) |
+| Donor deposit | 150756211 | [0xe4cd3afc…](https://testnet.bscscan.com/tx/0xe4cd3afca4da931da3b1d391811b318d05b77b9fd75ee613bf22d98e1a76aa8f) |
+| Round finalization | 150758008 | [0xcc8eace4…](https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79) |
+| Beneficiary claim | 150758831 | [0xa47af79d…](https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed) |
+| Sponsor refund claim | 150759398 | [0x0a6ed4d6…](https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02) |
+| Beneficiary retry 1 | 150759779 | [0x395b54e0…](https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b) |
+| Beneficiary retry 2 | 150760266 | [0x864d39ff…](https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7) |
+
 ## Evidence and limits
 
 - evidence/tests.log records 10 local Hardhat mock-FHE cases and 3 Node ledger tests and 2 token setup tests. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. No actual mobile wallet was tested.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
-- Real deposits, authorization prompts, escrow, SDK key loading, decryption, settlement and recovery through a live wallet are unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
+- Live wallet recovery and unauthorized decryption checks remain unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
 - No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
 - No independent adoption claims. The fictional scenario uses a capped 1:1 match. The historical campaign used quadratic allocation.
 

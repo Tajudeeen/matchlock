@@ -625,8 +625,7 @@ function Verify({ r }: { r: Round }) {
           </p>
           <h3>BSC testnet</h3>
           <p>
-            Token metadata checked. Live settlement, decryption and security
-            review remain unverified.
+            One round completed on BSC testnet. Security review is still pending.
           </p>
           <a href="#testnet">
             Testnet workspace <ArrowUpRight size={16} />
@@ -640,10 +639,29 @@ function Evidence() {
   return (
     <div className="slim">
       <Intro
-        tag="Research & limits"
-        title="Why matching is hard"
-        body="Two documented examples informed the design. Neither organization is a Matchlock partner."
+        tag="BSC testnet · 26 December 2026"
+        title="Follow a matching round"
+        body="Inspect the eight transactions on BscScan without connecting a wallet."
       />
+      <article className="card">
+        <div className="eyebrow">Chain 97 · Test tokens</div>
+        <h2>From deposit to payout</h2>
+        <LinkOut href="https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1">View vault contract</LinkOut>
+        <ol>
+          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195">Vault deployment</LinkOut> <small>Block 150751283</small></li>
+          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0xc8f93465e88eaef2583fa7cad1e9ca6eb353fefc103d8a2ebad8f115c09a75cd">Sponsor deposit</LinkOut> <small>Block 150752023</small></li>
+          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0xe4cd3afca4da931da3b1d391811b318d05b77b9fd75ee613bf22d98e1a76aa8f">Donor deposit</LinkOut> <small>Block 150756211</small></li>
+          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79">Round finalization</LinkOut> <small>Block 150758008</small></li>
+          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed">Beneficiary claim</LinkOut> <small>Block 150758831</small></li>
+          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02">Sponsor refund claim</LinkOut> <small>Block 150759398</small></li>
+          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b">Beneficiary retry 1</LinkOut> <small>Block 150759779</small></li>
+          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7">Beneficiary retry 2</LinkOut> <small>Block 150760266</small></li>
+        </ol>
+        <h3>Did repeat claims pay twice?</h3>
+        <p>The sponsor and beneficiary reported the expected final balances after two extra beneficiary claims. Public receipts confirm execution. They cannot show the encrypted amounts or prove how much each claim transferred.</p>
+      </article>
+      <h2>Why matching is hard</h2>
+      <p>Two examples informed the design. Neither organization is a Matchlock partner.</p>
       <article className="card">
         <div className="eyebrow">May 2020 · Zcash community</div>
         <h2>What does the sponsor owe?</h2>
