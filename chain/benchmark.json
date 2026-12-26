@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {"reserve": 500, "gifts": [80,120,150], "pay":700,"refund":150},
+    {"reserve": 200, "gifts": [500], "pay":700,"refund":0},
+    {"reserve": 350, "gifts": [100,250], "pay":700,"refund":0},
+    {"reserve": 300, "gifts": [], "pay":0,"refund":300},
+    {"reserve": 0, "gifts": [75], "pay":75,"refund":0},
+    {"reserve": 37, "gifts": [23,17,1], "pay":78,"refund":0}
+  ]
+}
