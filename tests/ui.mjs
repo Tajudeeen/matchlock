@@ -49,8 +49,17 @@ try {
       "500",
     ]);
     await page.evaluate(() => (location.hash = "evidence"));
-    await see("Follow a matching round");
-    assert.equal(await page.locator(".timeline a").count(), 8);
+    await see("Two matching rounds");
+    const links = await page
+      .locator(".timeline a")
+      .evaluateAll((nodes) => nodes.map((n) => n.href));
+    assert.equal(new Set(links).size, 13);
+    assert.equal(links.length, 13);
+    assert.ok(
+      links.every((link) =>
+        /^https:\/\/testnet\.bscscan\.com\/tx\/0x[a-f0-9]{64}$/.test(link),
+      ),
+    );
     await fits();
     await page.evaluate(() => (location.hash = "home"));
     await click("Try a sample round");

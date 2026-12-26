@@ -8,7 +8,7 @@ A sponsor puts up a reserve. Matchlock matches donations one for one up to that 
 
 ![Matchlock interactive matching example](evidence/overview.webp)
 
-The sample uses fictional balances stored in your browser. The testnet workspace requires a browser wallet and test tokens. [Inspect the first testnet round without a wallet](https://matchlock-esde.onrender.com/#evidence).
+The sample uses fictional balances stored in your browser. The testnet workspace requires a browser wallet and test tokens. [Inspect both testnet rounds without a wallet](https://matchlock-esde.onrender.com/#evidence).
 
 For an offline copy of the sample, follow the local setup below and open `offline/Matchlock.html`.
 
@@ -83,7 +83,7 @@ This is a developer review of the pilot, not an independent audit.
 
 Before close only actual token receipts enter the relevant encrypted ledger. Match is the smaller of gifts and reserve. Beneficiary receives gifts plus match. Sponsor receives reserve less match. Both claims reduce liabilities by actual movement. Replay protection is per sender and deposit nonce. Only a single asset is accepted. The demo relies on the confidential token supply fitting uint64 and having standard transfer semantics.
 
-## BSC testnet settlement · 26 December 2026
+## Round 1 · Unused reserve · 26 December 2026
 
 [Vault on BscScan](https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1) · [Source revision](https://github.com/Tajudeeen/matchlock/tree/20c79234af4a627e8461efc0145ed4e2f88c7e89)
 
@@ -100,22 +100,32 @@ All eight chain 97 receipts returned status 1. The sponsor and beneficiary repor
 | Beneficiary retry 1 | 150759779 | [0x395b54e0…](https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b) |
 | Beneficiary retry 2 | 150760266 | [0x864d39ff…](https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7) |
 
+## Round 2 · Full reserve used · 26 December 2026
+
+[Second vault](https://testnet.bscscan.com/address/0x90d801c49d1d042c135a4e72d788ad4334f438ad) · [Open both timelines](https://matchlock-esde.onrender.com/#evidence)
+
+The gift exceeded the sponsor’s reserve. The tester reported that the full gift plus the capped match reached the beneficiary and no refund was due. The five public receipts confirm execution. Amounts were checked privately in the wallet. All five receipts returned status 1.
+
+| Action | Block | Receipt |
+| --- | ---: | --- |
+| Vault deployment | 150767168 | [0x297db70a…](https://testnet.bscscan.com/tx/0x297db70a45b6db2e3258ad1373f5493bcd8afdacafb1bccde1bbd547af3f85d1) |
+| Sponsor deposit | 150767913 | [0xccfe12aa…](https://testnet.bscscan.com/tx/0xccfe12aa611c93b1fc17fce4373c223151e0f607d897b5d16d57a26c707a52b1) |
+| Donor deposit | 150770850 | [0x50901d71…](https://testnet.bscscan.com/tx/0x50901d717eb22a0e3d8c9aa0f1c7152b094fad47e1298f4920e6365d15c28faf) |
+| Round finalization | 150772092 | [0x01d5da33…](https://testnet.bscscan.com/tx/0x01d5da331f8e3c362ef90672ffdd476efef39bcda416559716472370479a1c88) |
+| Beneficiary claim | 150772773 | [0x8e973488…](https://testnet.bscscan.com/tx/0x8e97348854dc275a025b395c168f12acb4f99b2ddf7a3dd74995f5fc2e746389) |
+
 ## Read-only stress checks
 
 Run `npm --prefix chain run compile` then `node scripts/stress.mjs`. The script pins one live BSC testnet block and reads the first campaign. It checks the access list for four encrypted values across the sponsor, donor, beneficiary and an unrelated address. Public decryption must be disabled. It simulates late deposits, repeated finalization and both claim paths using eth_call. No key is required. See [the recorded run](evidence/stress.log).
 
 A separate constructor simulation uses synthetic inputs and the configured wrapper to exercise an above-cap payout, retry and refund. This checks that the chain accepts those operations. Only local mock-FHE tests assert the resulting amounts. A read of the access list does not test a live decryption request.
 
-### Next signed test
-
-Use a fresh vault on chain 97. Record starting balances privately. Reserve 2 cUSDCMock and verify it before opening. Give 5 from an approved donor during the donation window and verify their receipt. After close, expect 7 due to the beneficiary and 0 unused. Pay the beneficiary and check the increase is 7, the remaining entitlement is zero and the sponsor spent only 2. Record transaction links separately from private readings. Stop if the receipt differs from the intended amount.
-
 ## Evidence and limits
 
 - evidence/tests.log records 12 local Hardhat mock-FHE cases and 9 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
-- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. Live wallet recovery, above-cap settlement and unauthorized decryption checks remain unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
+- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. Live wallet recovery and unauthorized decryption checks remain unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
 - No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
 - No independent adoption claims. The fictional scenario uses a capped 1:1 match. The historical campaign used quadratic allocation.
 

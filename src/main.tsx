@@ -822,7 +822,7 @@ function Verify({ r }: { r: Round }) {
           </p>
           <h3>BSC testnet</h3>
           <p>
-            One round completed on BSC testnet. Security review is still
+            Two rounds completed on BSC testnet. Security review is still
             pending.
           </p>
           <a href="#testnet">
@@ -838,12 +838,12 @@ function Evidence() {
     <div className="slim">
       <Intro
         tag="BSC testnet · 26 December 2026"
-        title="Follow a matching round"
-        body="Inspect the eight transactions on BscScan without connecting a wallet."
+        title="Two matching rounds"
+        body="Compare an unused reserve with a fully used reserve. Inspect all 13 transactions without connecting a wallet."
       />
       <article className="card">
-        <div className="eyebrow">Chain 97 · Test tokens</div>
-        <h2>From deposit to payout</h2>
+        <div className="eyebrow">Round 1 · Unused reserve</div>
+        <h2>A payout and a sponsor refund</h2>
         <LinkOut href="https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1">
           View vault contract
         </LinkOut>
@@ -904,6 +904,51 @@ function Evidence() {
           cannot show the encrypted amounts or prove how much each claim
           transferred.
         </p>
+      </article>
+      <article className="card">
+        <div className="eyebrow">Round 2 · Full reserve used</div>
+        <h2>When gifts exceed the cap</h2>
+        <p>
+          The gift exceeded the sponsor’s reserve. The tester reported that the
+          full gift plus the capped match reached the beneficiary and no refund
+          was due. The five public receipts confirm execution. Amounts were
+          checked privately in the wallet.
+        </p>
+        <LinkOut href="https://testnet.bscscan.com/address/0x90d801c49d1d042c135a4e72d788ad4334f438ad">
+          View second vault
+        </LinkOut>
+        <ol className="timeline">
+          <li>
+            <LinkOut href="https://testnet.bscscan.com/tx/0x297db70a45b6db2e3258ad1373f5493bcd8afdacafb1bccde1bbd547af3f85d1">
+              Vault deployment
+            </LinkOut>
+            <small>Block 150767168</small>
+          </li>
+          <li>
+            <LinkOut href="https://testnet.bscscan.com/tx/0xccfe12aa611c93b1fc17fce4373c223151e0f607d897b5d16d57a26c707a52b1">
+              Sponsor deposit
+            </LinkOut>
+            <small>Block 150767913</small>
+          </li>
+          <li>
+            <LinkOut href="https://testnet.bscscan.com/tx/0x50901d717eb22a0e3d8c9aa0f1c7152b094fad47e1298f4920e6365d15c28faf">
+              Donor deposit
+            </LinkOut>
+            <small>Block 150770850</small>
+          </li>
+          <li>
+            <LinkOut href="https://testnet.bscscan.com/tx/0x01d5da331f8e3c362ef90672ffdd476efef39bcda416559716472370479a1c88">
+              Round finalization
+            </LinkOut>
+            <small>Block 150772092</small>
+          </li>
+          <li>
+            <LinkOut href="https://testnet.bscscan.com/tx/0x8e97348854dc275a025b395c168f12acb4f99b2ddf7a3dd74995f5fc2e746389">
+              Beneficiary claim
+            </LinkOut>
+            <small>Block 150772773</small>
+          </li>
+        </ol>
       </article>
       <h2>Why matching is hard</h2>
       <p>
