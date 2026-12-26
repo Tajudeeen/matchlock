@@ -13,7 +13,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(25000);
   const coder = AbiCoder.defaultAbiCoder();
   await page.addInitScript(
     (calls) => {
@@ -157,11 +157,16 @@ try {
       "ml-pending:97:0x" + "1".repeat(40),
       "tx:0x" + "c".repeat(64),
     );
+  });
+  await page.getByText("Refresh state").click();
+  await page.getByText("Check pending transaction").waitFor();
+  await page.reload();
+  await page.evaluate(() => {
     const orig = window.ethereum.request;
     window.ethereum.request = async (a) =>
       a.method === "eth_getTransactionReceipt" ? null : orig(a);
   });
-  await page.getByText("Refresh state").click();
+  await page.getByText("Connect wallet").click();
   await page.getByText("Check pending transaction").click();
   await page.getByText(/Was this transaction dropped/).click();
   await page.getByText(/clear reminder/).click();

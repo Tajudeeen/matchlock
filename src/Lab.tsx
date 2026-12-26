@@ -445,7 +445,9 @@ export default function Lab({ address: hash }: { address?: string }) {
       </div>
       <section className="card walletPanel">
         <div className="row">
-          <h3>{s ? "BSC testnet" : "Connect to continue"}</h3>
+          <h2 className="minorTitle">
+            {s ? "BSC testnet" : "Connect to continue"}
+          </h2>
           <button
             className="small"
             disabled={!!busy}

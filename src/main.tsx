@@ -56,6 +56,18 @@ function App() {
   const [route, setRoute] = useState(location.hash.slice(1) || "home"),
     [menu, setMenu] = useState(false);
   const [round, setRound] = useState(() => read() || sample());
+  useEffect(() => {
+    if (!menu) return;
+    document.querySelector<HTMLAnchorElement>("#primary-nav a")?.focus();
+    const closeMenu = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenu(false);
+        document.getElementById("toggle-nav")?.focus();
+      }
+    };
+    document.addEventListener("keydown", closeMenu);
+    return () => document.removeEventListener("keydown", closeMenu);
+  }, [menu]);
   function save(r: Round) {
     setRound(r);
     try {
@@ -69,6 +81,7 @@ function App() {
       setRoute(location.hash.slice(1) || "home");
       setMenu(false);
       window.scrollTo(0, 0);
+      document.querySelector("main")?.focus({ preventScroll: true });
     };
     addEventListener("hashchange", change);
     const s = document.querySelector("#splash") as HTMLElement;
@@ -83,7 +96,7 @@ function App() {
             <img width="39" height="39" src="./mark.svg" alt="" />
             Matchlock
           </a>
-          <nav className={menu ? "shown" : ""}>
+          <nav id="primary-nav" className={menu ? "shown" : ""}>
             {[
               ["home", "Overview"],
               ["round", "Sample round"],
@@ -112,6 +125,8 @@ function App() {
               <Plus size={17} /> Create round
             </a>
             <button
+              id="toggle-nav"
+              aria-controls="primary-nav"
               aria-expanded={menu}
               aria-label="Menu"
               className="icon mobile"
@@ -122,7 +137,7 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      <main tabIndex={-1} className="wrap">
         {route === "trial" ? (
           <Trial />
         ) : route === "round" ? (
@@ -319,7 +334,7 @@ function Create({ save }: { save: (r: Round) => void }) {
       />
       <div className="card">
         <div className="row">
-          <h3>Local simulation</h3>
+          <h2 className="minorTitle">Local simulation</h2>
           <a href="#testnet">
             Use testnet <ArrowUpRight size={16} />
           </a>
@@ -956,14 +971,14 @@ function Evidence() {
         partner.
       </p>
       <article className="card">
-        <div className="eyebrow">May 2020 · Zcash community</div>
+        <div className="eyebrow">Zcash community · Sponsor question</div>
         <h2>What does the sponsor owe?</h2>
         <p>
-          A sponsor offering up to 100 ZEC in matching needed the organizer’s
-          totals and asked how to exclude other matching payments. Publishing a
-          viewing key raised privacy concerns.
+          A sponsor asked which donations counted toward their pledge and how to
+          keep previous matches out of the total. Counting those payments again
+          could trigger another match.
         </p>
-        <LinkOut href="https://forum.zcashcommunity.com/t/36457/12">
+        <LinkOut href="https://forum.zcashcommunity.com/t/announcing-a-crowd-funding-campaign-for-a-gitcoin-zcash-pilot/36457/12">
           Read the sponsor’s question
         </LinkOut>
       </article>

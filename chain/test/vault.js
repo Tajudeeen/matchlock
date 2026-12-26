@@ -104,6 +104,30 @@ describe("MatchVault / Hardhat local FHE simulation", function () {
       12n,
     );
   });
+  it("expired operator permission preserves the nonce and prior deposits", async () => {
+    await deposit(s, 5);
+    await send(asset.connect(s).setOperator(v.target, 0));
+    await send(asset.connect(d).setOperator(v.target, t + 5));
+    await advance(t + 6);
+    assert.equal(await asset.isOperator(d.address, v.target), false);
+    await assert.rejects(deposit(d, 3), /ERC7984UnauthorizedSpender/);
+    assert.equal(await v.next(d.address), 0n);
+    assert.equal(await read(v.reserve(), s), 5n);
+    await send(asset.connect(d).setOperator(v.target, t + 30));
+    await deposit(d, 3);
+    await advance(t + 100);
+    await send(v.finalize());
+    await send(v.claim(false));
+    await send(v.claim(true));
+    assert.equal(
+      await read(asset.confidentialBalanceOf(b.address), b, asset),
+      6n,
+    );
+    assert.equal(
+      await read(asset.confidentialBalanceOf(s.address), s, asset),
+      997n,
+    );
+  });
   it("protects receipts, rejects wrong roles, time, replay and overdraw", async () => {
     await assert.rejects(deposit(d, 1), /role or time/);
     await deposit(s, 100);

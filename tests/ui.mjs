@@ -33,6 +33,12 @@ try {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await see("Give privately");
+    if (width < 810) {
+      await page.getByRole("button", { name: "Menu" }).click();
+      await page.waitForSelector("#primary-nav a:focus");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#toggle-nav:focus");
+    }
     await page.waitForTimeout(950);
     await fits();
     await page.screenshot({
