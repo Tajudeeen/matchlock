@@ -669,3 +669,20 @@ nav a[href="#testnet"] {
 .tokenPanel dialog {
   overflow-wrap: anywhere;
 }
+
+.trialStep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #e1f3e6;
+  color: #073c33;
+  margin: 18px 0;
+}
+.trialFeedback { margin: 24px auto; max-width: 760px; }
+.trialFeedback li { margin: 10px 0; }
+.trialFeedback textarea { min-height: 130px; width: 100%; }
+.claimPanel { margin-top: 18px; border-top: 1px solid #cadbd2; padding-top: 18px; }
+.claimPanel summary { font-weight: 700; cursor: pointer; }

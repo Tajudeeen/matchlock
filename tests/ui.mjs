@@ -75,6 +75,26 @@ try {
     await page.locator('main a[href="#verify"]').click();
     await see("Follow the money");
     await fits();
+    await page.evaluate(() => (location.hash = "trial"));
+    await see("Organiser feedback");
+    await click("Review gift");
+    await click("Confirm gift");
+    await click("Close sample round");
+    await click("Close and calculate");
+    await see("Gifts exceeded the reserve");
+    await click("Pay beneficiary · 1,200");
+    await click("Confirm no refund due");
+    await see("Round settled");
+    await fits();
+    await page.getByLabel("Your notes").fill("private trial note");
+    assert.equal(
+      await page.evaluate(() =>
+        JSON.stringify(localStorage).includes("private trial note"),
+      ),
+      false,
+    );
+    await page.evaluate(() => (location.hash = "round"));
+    await see("School books");
     await page.evaluate(() => (location.hash = "testnet"));
     if (url.startsWith("file:")) await see("Offline walkthrough");
     else {

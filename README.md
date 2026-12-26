@@ -10,6 +10,14 @@ The sample uses fictional balances stored in your browser. The testnet workspace
 
 For an offline copy of the sample, follow the local setup below and open `offline/Matchlock.html`.
 
+## Test the workflow with a campaign organiser
+
+[Open the organiser test](https://matchlock-esde.onrender.com/#trial) on a phone or desktop. The test uses fictional units, needs no wallet and leaves the saved sample alone. Refreshing restarts it.
+
+Ask someone who handled a matching round to complete the task without coaching. Ask them to explain the payout and refund before discussing the formula. Record where they needed help, their last reconciliation method and whether they would trust a contract with the reserve. A completed task measures usability. A willingness to pilot with a real sponsor is stronger evidence of demand.
+
+Notes are temporary. Participants can copy a reply privately or choose to post public feedback on GitHub. Nothing is sent automatically. Never include identifying donor information.
+
 ## Walkthrough
 
 1. Start the Open Library Fund sample. Its reserve is 500 and prior gifts are 80 and 120. Choose the suggested 150 gift.
@@ -50,7 +58,7 @@ Open the full web app at `/#testnet` with an injected EVM wallet. Use separate d
 1. Open BSC testnet and connect as sponsor. Enter the beneficiary, 1–50 eligible wallets, funding window and donation window. Roster and times are public and permanent. Verify wallet prompts before signing. Deployment costs test gas.
 2. Confirm the deployment, copy the link and fund before opening. Authorize the vault as operator for at most ten minutes. Deposit and privately verify the actual reserve. Revoke permission. A requested transfer can credit zero. Do not share a round as funded solely on a transaction status.
 3. Open the same link with an eligible wallet during the gift window. Refresh state after time boundaries. Confirm the beneficiary, authorize, deposit and reveal the latest private receipt. Revoke operator permission. Each newly signed gift is separate. No early withdrawals or cancellation. Never transfer directly to the contract.
-4. After the deadline, refresh and finalize once. Anyone may call both settlement legs with test gas. Fixed recipients can privately check their respective remaining entitlements. Repeat attempts only request the residual amount and can still cost gas. Confirmation is not proof of movement. Compare authorized before/after balances in a compatible token client.
+4. After the deadline, refresh and finalize once. Expand **Claim payout or return reserve**. Anyone may call both settlement legs with test gas. Fixed recipients can privately check their respective remaining entitlements. Repeat attempts only request the residual amount and can still cost gas. Confirmation is not proof of movement. Compare authorized before/after balances in a compatible token client.
 5. Save transaction links and redacted results. On failure use the pending link to check receipt and wallet history before resubmitting. Dropped or replaced transactions can require manual reconciliation. Never post decryption material, secret keys or personal donor records.
 
 ## Financial rules
@@ -76,10 +84,10 @@ All eight chain 97 receipts returned status 1. The sponsor and beneficiary repor
 
 ## Evidence and limits
 
-- evidence/tests.log records 10 local Hardhat mock-FHE cases and 3 Node ledger tests and 2 token setup tests. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
+- evidence/tests.log records 11 local Hardhat mock-FHE cases and 3 Node ledger tests and 2 token setup tests. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. No actual mobile wallet was tested.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
-- Live wallet recovery and unauthorized decryption checks remain unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
+- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. Live wallet recovery, above-cap settlement and unauthorized decryption checks remain unverified. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
 - No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
 - No independent adoption claims. The fictional scenario uses a capped 1:1 match. The historical campaign used quadratic allocation.
 

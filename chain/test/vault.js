@@ -79,6 +79,30 @@ describe("MatchVault / Hardhat local FHE simulation", function () {
       },
     );
   }
+  it("keeps individual gifts and settlement restricted when gifts exceed the cap", async () => {
+    await deposit(s, 5);
+    await advance(t);
+    await deposit(d, 4);
+    await deposit(donors[1], 3);
+    const first = v.receipt(d.address, 0);
+    assert.equal(await read(first, d), 4n);
+    for (const outsider of [s, b, x, donors[1]])
+      await assert.rejects(read(first, outsider));
+    await advance(t + 100);
+    await send(v.finalize());
+    assert.equal(await read(v.due(), b), 12n);
+    assert.equal(await read(v.unused(), s), 0n);
+    for (const outsider of [s, d, x])
+      await assert.rejects(read(v.due(), outsider));
+    for (const outsider of [b, d, x])
+      await assert.rejects(read(v.unused(), outsider));
+    await send(v.claim(false));
+    await send(v.claim(false));
+    assert.equal(
+      await read(asset.confidentialBalanceOf(b.address), b, asset),
+      12n,
+    );
+  });
   it("protects receipts, rejects wrong roles, time, replay and overdraw", async () => {
     await assert.rejects(deposit(d, 1), /role or time/);
     await deposit(s, 100);

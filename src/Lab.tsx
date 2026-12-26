@@ -64,6 +64,11 @@ export default function Lab({ address: hash }: { address?: string }) {
     r = s?.round,
     owner = s?.owner === s?.account,
     recipient = s?.account === s?.to;
+  useEffect(() => {
+    if (!result) return;
+    const timer = setTimeout(() => reveal(""), 30000);
+    return () => clearTimeout(timer);
+  }, [result]);
   const latest = localStorage.getItem(recentKey);
   useEffect(() => {
     const clear = () => location.reload();
@@ -369,8 +374,8 @@ export default function Lab({ address: hash }: { address?: string }) {
         <h1>Testnet workspace</h1>
         <p>
           Wallet transactions use test gas. Use a disposable wallet with tBNB
-          and test tokens. <a href="#evidence">Inspect a completed round</a>. Never send real
-          assets.
+          and test tokens. <a href="#evidence">Inspect a completed round</a>.
+          Never send real assets.
         </p>
         <a href="#round">Use the wallet-free sample instead →</a>
       </div>
@@ -511,6 +516,23 @@ export default function Lab({ address: hash }: { address?: string }) {
               r && (
                 <>
                   <h2>{s.phase}</h2>
+                  <Note>
+                    {s.phase === "Funding"
+                      ? owner
+                        ? s.n
+                          ? "Reveal the original reserve to check the credit before depositing again."
+                          : "Fund the reserve before donations open. Authorize, deposit, then reveal your reserve."
+                        : "Wait until opening time, then refresh the round."
+                      : s.phase === "Open"
+                        ? s.eligible
+                          ? s.n
+                            ? "Reveal your latest receipt to check your gift before donating again."
+                            : "Authorize the vault, deposit your gift and check your receipt."
+                          : "Donations are open. Refresh after closing time."
+                        : s.phase === "Ready to close"
+                          ? "Finalize once to calculate the payout and refund."
+                          : "Check the remaining entitlement before claiming. A zero balance needs no further claim. Repeat calls cost test gas."}
+                  </Note>
                   <p>
                     Role ·{" "}
                     {owner
@@ -585,15 +607,6 @@ export default function Lab({ address: hash }: { address?: string }) {
                     </button>
                   )}
                   {s.phase === "Ready to close" && btn("Finalize")}
-                  {s.phase === "Finalized" && (
-                    <>
-                      {btn("Pay beneficiary")}
-                      {btn("Return reserve")}
-                      <small>
-                        Repeat calls may cost gas even if nothing remains.
-                      </small>
-                    </>
-                  )}
                   {s.n! > 0n && (
                     <>
                       <label>
@@ -638,6 +651,18 @@ export default function Lab({ address: hash }: { address?: string }) {
                         Hide
                       </button>
                     </p>
+                  )}
+                  {s.phase === "Finalized" && (
+                    <details className="claimPanel" key={tx}>
+                      <summary>Claim payout or return reserve</summary>
+                      <p>
+                        Each action sends any remaining funds to the address
+                        fixed at deployment. Check your balance after
+                        confirmation before trying again.
+                      </p>
+                      {btn("Pay beneficiary")}
+                      {btn("Return reserve")}
+                    </details>
                   )}
                 </>
               )

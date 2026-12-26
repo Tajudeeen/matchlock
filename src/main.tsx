@@ -121,7 +121,9 @@ function App() {
         </div>
       </header>
       <main className="wrap">
-        {route === "round" ? (
+        {route === "trial" ? (
+          <Trial />
+        ) : route === "round" ? (
           <Workspace r={round} save={save} />
         ) : route === "create" ? (
           <Create save={save} />
@@ -176,7 +178,9 @@ function Home() {
               Create round
             </a>
           </div>
-          <small>Explore the sample without a wallet.</small>
+          <small>
+            No wallet needed. <a href="#trial">Run the organiser test →</a>
+          </small>
         </div>
       </section>
       <section className="how">
@@ -342,8 +346,83 @@ function Create({ save }: { save: (r: Round) => void }) {
     </div>
   );
 }
-function Workspace({ r, save }: { r: Round; save: (r: Round) => void }) {
-  const [value, setValue] = useState("150"),
+function Trial() {
+  const [round, save] = useState(sample);
+  return <Workspace r={round} save={save} trial />;
+}
+
+function Feedback() {
+  const questions = [
+    "What happened the last time you reconciled a matching campaign?",
+    "How much went to the library and how much went back to the sponsor?",
+    "Where did you hesitate or need help?",
+    "What would you keep using instead, and why?",
+    "Who needs to see gift amounts? Would you put the reserve in a contract?",
+  ];
+  const [note, setNote] = useState("");
+  const [status, setStatus] = useState("");
+  return (
+    <section className="card trialFeedback">
+      <div className="eyebrow">Organiser feedback</div>
+      <h2>Would this fit your last campaign?</h2>
+      <p>
+        Answer in your own words. Leave out names, wallet addresses and private
+        financial details.
+      </p>
+      <ol>
+        {questions.map((q) => (
+          <li key={q}>{q}</li>
+        ))}
+      </ol>
+      <label>
+        Your notes
+        <textarea
+          rows={5}
+          maxLength={3000}
+          value={note}
+          onChange={(e) => {
+            setNote(e.target.value);
+            setStatus("");
+          }}
+        />
+      </label>
+      <small>
+        Notes stay on this page until you leave. Copy them to reply privately to
+        whoever sent the test, or paste them into a public GitHub issue.
+      </small>
+      <div className="actions">
+        <button
+          disabled={!note.trim()}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(note.trim());
+              setStatus("Copied. Send your reply when ready.");
+            } catch {
+              setStatus("Select your notes and copy them manually.");
+            }
+          }}
+        >
+          Copy feedback
+        </button>
+        <LinkOut href="https://github.com/Tajudeeen/matchlock/issues/new?title=Organiser%20walkthrough">
+          Open public issue
+        </LinkOut>
+      </div>
+      <p role="status">{status}</p>
+    </section>
+  );
+}
+
+function Workspace({
+  r,
+  save,
+  trial = false,
+}: {
+  r: Round;
+  save: (r: Round) => void;
+  trial?: boolean;
+}) {
+  const [value, setValue] = useState(trial ? "500" : "150"),
     [modal, setModal] = useState(""),
     [err, setError] = useState(""),
     [show, toggle] = useState(false),
@@ -363,7 +442,37 @@ function Workspace({ r, save }: { r: Round; save: (r: Round) => void }) {
   };
   return (
     <>
-      <Intro tag="Sample round · simulation" title={r.name} body={r.goal} />
+      <Intro
+        tag={
+          trial ? "Organiser test · simulation" : "Sample round · simulation"
+        }
+        title={r.name}
+        body={
+          trial
+            ? "Two readers gave 200 units in total. The sponsor can match up to 500. Add a gift of 500, close the round and check both payouts. No wallet needed. Leaving restarts this test."
+            : r.goal
+        }
+      />
+      <div className="trialStep" role="status">
+        <strong>
+          {r.closed
+            ? r.paid && r.returned
+              ? "Round settled"
+              : "3 / 3 · Settle"
+            : r.gifts.some((g) => g.name === "You")
+              ? "2 / 3 · Close"
+              : "1 / 3 · Give"}
+        </strong>
+        <span>
+          {r.closed
+            ? r.paid && r.returned
+              ? "Check the closing statement against the sponsor’s limit."
+              : "Check both amounts, then complete each step once."
+            : r.gifts.some((g) => g.name === "You")
+              ? "Close the sample round to calculate the match."
+              : "Choose an amount and review your sample gift."}
+        </span>
+      </div>
       <div className="layout">
         <div>
           <div className="card">
@@ -409,16 +518,21 @@ function Workspace({ r, save }: { r: Round; save: (r: Round) => void }) {
               </div>
             ))}
             {!r.gifts.length && <p>No sample gifts yet.</p>}
-            <small>{demo}. Masking here is visual only.</small>
+            <small>
+              {trial ? "Fictional balances · This visit only" : demo}. Masking
+              here is visual only.
+            </small>
           </div>
           <div className="row space">
             <button className="link" onClick={() => setModal("reset")}>
               <RotateCcw size={16} />
               Reset example
             </button>
-            <a href="#verify">
-              Verification <ArrowRight size={15} />
-            </a>
+            {!trial && (
+              <a href="#verify">
+                Verification <ArrowRight size={15} />
+              </a>
+            )}
           </div>
         </div>
         <aside>
@@ -478,7 +592,13 @@ function Workspace({ r, save }: { r: Round; save: (r: Round) => void }) {
             ) : (
               <>
                 <h2>Closing statement</h2>
-                <p>Sample totals visible for this walkthrough.</p>
+                <p>
+                  {fmt(a.gifts)} in gifts + {fmt(a.match)} in matching funds ={" "}
+                  {fmt(a.payout)} for {r.beneficiary}.{" "}
+                  {a.gifts > a.reserve
+                    ? "Gifts exceeded the reserve. The sponsor pays only the agreed limit."
+                    : "Any unused reserve goes back to the sponsor."}
+                </p>
                 {Object.entries({
                   Gifts: a.gifts,
                   "Earned match": a.match,
@@ -516,7 +636,9 @@ function Workspace({ r, save }: { r: Round; save: (r: Round) => void }) {
                 >
                   {r.returned
                     ? "Refund settled ✓"
-                    : "Return unused · " + fmt(a.refund)}
+                    : a.refund === 0n
+                      ? "Confirm no refund due"
+                      : "Return unused · " + fmt(a.refund)}
                 </button>
               </>
             )}
@@ -529,6 +651,14 @@ function Workspace({ r, save }: { r: Round; save: (r: Round) => void }) {
           </div>
         </aside>
       </div>
+      {trial ? (
+        <Feedback />
+      ) : r.paid && r.returned ? (
+        <div className="trialStep">
+          <a href="#evidence">Inspect the testnet transactions →</a>
+          <a href="#trial">Test a campaign above its cap →</a>
+        </div>
+      ) : null}
       {modal && (
         <Dialog
           close={close}
@@ -563,6 +693,7 @@ function Workspace({ r, save }: { r: Round; save: (r: Round) => void }) {
                 act({ kind: "close" }, "Match frozen.");
               else {
                 save(sample());
+                setValue(trial ? "500" : "150");
                 close();
                 setMessage("Example restored.");
                 toggle(false);
@@ -625,7 +756,8 @@ function Verify({ r }: { r: Round }) {
           </p>
           <h3>BSC testnet</h3>
           <p>
-            One round completed on BSC testnet. Security review is still pending.
+            One round completed on BSC testnet. Security review is still
+            pending.
           </p>
           <a href="#testnet">
             Testnet workspace <ArrowUpRight size={16} />
@@ -646,22 +778,72 @@ function Evidence() {
       <article className="card">
         <div className="eyebrow">Chain 97 · Test tokens</div>
         <h2>From deposit to payout</h2>
-        <LinkOut href="https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1">View vault contract</LinkOut>
+        <LinkOut href="https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1">
+          View vault contract
+        </LinkOut>
         <ol>
-          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195">Vault deployment</LinkOut> <small>Block 150751283</small></li>
-          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0xc8f93465e88eaef2583fa7cad1e9ca6eb353fefc103d8a2ebad8f115c09a75cd">Sponsor deposit</LinkOut> <small>Block 150752023</small></li>
-          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0xe4cd3afca4da931da3b1d391811b318d05b77b9fd75ee613bf22d98e1a76aa8f">Donor deposit</LinkOut> <small>Block 150756211</small></li>
-          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79">Round finalization</LinkOut> <small>Block 150758008</small></li>
-          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed">Beneficiary claim</LinkOut> <small>Block 150758831</small></li>
-          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02">Sponsor refund claim</LinkOut> <small>Block 150759398</small></li>
-          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b">Beneficiary retry 1</LinkOut> <small>Block 150759779</small></li>
-          <li style={{marginBlock: "12px"}}><LinkOut href="https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7">Beneficiary retry 2</LinkOut> <small>Block 150760266</small></li>
+          <li style={{ marginBlock: "12px" }}>
+            <LinkOut href="https://testnet.bscscan.com/tx/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195">
+              Vault deployment
+            </LinkOut>{" "}
+            <small>Block 150751283</small>
+          </li>
+          <li style={{ marginBlock: "12px" }}>
+            <LinkOut href="https://testnet.bscscan.com/tx/0xc8f93465e88eaef2583fa7cad1e9ca6eb353fefc103d8a2ebad8f115c09a75cd">
+              Sponsor deposit
+            </LinkOut>{" "}
+            <small>Block 150752023</small>
+          </li>
+          <li style={{ marginBlock: "12px" }}>
+            <LinkOut href="https://testnet.bscscan.com/tx/0xe4cd3afca4da931da3b1d391811b318d05b77b9fd75ee613bf22d98e1a76aa8f">
+              Donor deposit
+            </LinkOut>{" "}
+            <small>Block 150756211</small>
+          </li>
+          <li style={{ marginBlock: "12px" }}>
+            <LinkOut href="https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79">
+              Round finalization
+            </LinkOut>{" "}
+            <small>Block 150758008</small>
+          </li>
+          <li style={{ marginBlock: "12px" }}>
+            <LinkOut href="https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed">
+              Beneficiary claim
+            </LinkOut>{" "}
+            <small>Block 150758831</small>
+          </li>
+          <li style={{ marginBlock: "12px" }}>
+            <LinkOut href="https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02">
+              Sponsor refund claim
+            </LinkOut>{" "}
+            <small>Block 150759398</small>
+          </li>
+          <li style={{ marginBlock: "12px" }}>
+            <LinkOut href="https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b">
+              Beneficiary retry 1
+            </LinkOut>{" "}
+            <small>Block 150759779</small>
+          </li>
+          <li style={{ marginBlock: "12px" }}>
+            <LinkOut href="https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7">
+              Beneficiary retry 2
+            </LinkOut>{" "}
+            <small>Block 150760266</small>
+          </li>
         </ol>
         <h3>Did repeat claims pay twice?</h3>
-        <p>The sponsor and beneficiary reported the expected final balances after two extra beneficiary claims. Public receipts confirm execution. They cannot show the encrypted amounts or prove how much each claim transferred.</p>
+        <p>
+          The sponsor and beneficiary reported the expected final balances after
+          two extra beneficiary claims. Public receipts confirm execution. They
+          cannot show the encrypted amounts or prove how much each claim
+          transferred.
+        </p>
       </article>
       <h2>Why matching is hard</h2>
-      <p>Two examples informed the design. Neither organization is a Matchlock partner.</p>
+      <p>
+        Two examples informed the design. Neither organization is a Matchlock
+        partner.
+      </p>
       <article className="card">
         <div className="eyebrow">May 2020 · Zcash community</div>
         <h2>What does the sponsor owe?</h2>
