@@ -47,18 +47,20 @@ try {
     },
   );
   await page.goto("http://127.0.0.1:4182/#testnet");
+  const beneficiary = page.getByLabel("Beneficiary address");
+  await beneficiary.fill("0x" + "2".repeat(40));
   await page.getByText("Connect wallet").click();
   await page.getByText(/No test gas/).waitFor();
-  await page
-    .locator("input")
-    .nth(0)
-    .fill("0x2222222222222222222222222222222222222222");
+  assert.equal(await beneficiary.inputValue(), "0x" + "2".repeat(40));
   await page
     .locator("textarea")
     .fill("0x3333333333333333333333333333333333333333");
   await page.locator("textarea").fill("0x" + "2".repeat(40));
   await page.getByText("Review campaign").click();
-  await page.getByText(/Use separate sponsor/).waitFor();
+  await page
+    .locator(".campaignDraft")
+    .getByText(/Use separate sponsor/)
+    .waitFor();
   assert.equal(await page.locator("dialog").count(), 0);
   await page.locator("textarea").fill("0x" + "3".repeat(40));
   await page.getByText("Review campaign").click();

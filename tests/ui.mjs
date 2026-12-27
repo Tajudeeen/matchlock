@@ -140,9 +140,35 @@ try {
     );
     await page.evaluate(() => (location.hash = "round"));
     await see("School books");
-    await page.evaluate(() => (location.hash = "testnet"));
+    await page.locator('header a[href="#testnet"]').click();
+    await page.waitForURL(/#testnet$/);
+    await page
+      .locator('header a[href="#testnet"]')
+      .waitFor({ state: "detached" });
+    assert.equal(await page.locator('header a[href="#testnet"]').count(), 0);
+    assert.equal(
+      await page
+        .locator('footer a[href="https://github.com/Tajudeeen/matchlock"]')
+        .count(),
+      1,
+    );
     if (url.startsWith("file:")) await see("Offline walkthrough");
     else {
+      await see("Campaign dashboard");
+      await fits();
+      assert.ok(await page.getByLabel("Beneficiary address").isEditable());
+      assert.ok(await page.getByText("Review campaign").isDisabled());
+      const deployment = page.getByLabel("Campaign link or deployment hash");
+      await deployment.fill("bad link");
+      await click("Open campaign →");
+      assert.ok(await deployment.evaluate((el) => !el.validity.valid));
+      const id = "0x" + "a".repeat(64);
+      await deployment.fill(page.url() + "/" + id);
+      await click("Open campaign →");
+      await see("Campaign workspace");
+      assert.equal(await page.getByText("Launch app").count(), 0);
+      await click("All campaigns");
+      await see("Campaign dashboard");
       await click("Connect wallet");
       await see("Open this page in an EVM wallet");
     }

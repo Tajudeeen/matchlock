@@ -56,6 +56,7 @@ const txlink = (hash: string) => (
 );
 export default function Lab({ address: hash }: { address?: string }) {
   const [repeat, repeatAddress] = useState("");
+  const [draftError, setDraftError] = useState("");
   const [health, setHealth] = useState("");
   const [setup, setSetup] = useState(false);
   const [session, setSession] = useState<Session>(),
@@ -292,6 +293,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       setIndex(n ? String(n - 1n) : "");
     }
     warn("");
+    setDraftError("");
     setSession(next);
     setPending(
       localStorage.getItem(pendingFor(next.account)) ||
@@ -557,230 +559,170 @@ export default function Lab({ address: hash }: { address?: string }) {
     ? s?.phase === "Funding"
     : s?.eligible && s.phase === "Open";
   return (
-    <div className="slim">
+    <div className={hash ? "slim" : "dashboard"}>
       <div className="intro vista">
         <Landscape />
-        <div className="eyebrow">Experimental · Chain 97</div>
-        <h1>{hash ? "Campaign workspace" : "Testnet workspace"}</h1>
+        <div className="eyebrow">BSC testnet · Chain 97</div>
+        <h1>{hash ? "Campaign workspace" : "Campaign dashboard"}</h1>
         <p>
-          Wallet transactions use test gas. Use a disposable wallet with tBNB
-          and test tokens. <a href="#evidence">Inspect a completed round</a>.
-          Never send real assets.
+          {hash
+            ? "Connect your wallet to check your role and available actions."
+            : "Start a matching round or open a campaign someone shared with you."}
         </p>
         <a href="#round">Try without a wallet →</a>
       </div>
-      <section className="card walletPanel">
-        <div className="row">
-          <h2 className="minorTitle">
-            {s ? "BSC testnet" : "Connect to continue"}
-          </h2>
-          <button
-            className="small"
-            disabled={!!busy}
-            onClick={() => run(connect)}
-          >
-            {s ? "Refresh state" : "Connect wallet"}
-          </button>
-        </div>
-        {s && (
-          <details className="shelf">
-            <summary>Network and service checks</summary>
-            <p>
-              Check the connected network, token settings, Zama contracts and
-              public key service. No signature needed. This cannot guarantee
-              later encryption or decryption.
-            </p>
-            <button
-              type="button"
-              className="ghost"
-              disabled={!!busy || !!pending}
-              onClick={() => run(() => checkServices(s))}
-            >
-              Check connection
-            </button>
-          </details>
-        )}
-        {health && <p role="status">{health}</p>}
-        <div className="tokenPanel">
+      <div className={hash ? undefined : "dashGrid"}>
+        <section className="card walletPanel">
           <div className="row">
+            <h2 className="minorTitle">Wallet</h2>
             <button
-              className="ghost"
-              aria-expanded={setup}
-              onClick={() => setSetup(!setup)}
+              className="small"
+              disabled={!!busy}
+              onClick={() => run(connect)}
             >
-              {setup ? "Hide token setup" : "Get test tokens"}
+              {s ? "Refresh state" : "Connect wallet"}
             </button>
-            <LinkOut href={faucet}>tBNB faucet</LinkOut>
           </div>
-          {setup && (
+          {!s && (
             <p>
-              Faucet requires a mainnet balance?{" "}
-              <LinkOut href="https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/">
-                See official support options
-              </LinkOut>
+              Use a disposable wallet with tBNB and test tokens. Never send real
+              assets.
             </p>
           )}
-          {setup &&
-            (s ? (
-              <TestTokens
-                key={s.account}
-                wallet={s}
-                run={run}
-                track={track}
-                disabled={!!pending || !!busy}
-              />
-            ) : (
+          {s && (
+            <details className="shelf">
+              <summary>Network and service checks</summary>
               <p>
-                Connect a disposable BSC testnet wallet above. Get free test gas
-                from the official faucet, then mint, approve and wrap mock USDC
-                here.
+                Check the connected network, token settings, Zama contracts and
+                public key service. No signature needed. This cannot guarantee
+                later encryption or decryption.
               </p>
-            ))}
-        </div>
-        {pending && (
-          <p>
-            {txlink(pending.split(":")[1])}{" "}
-            {s && (
               <button
-                className="link"
-                disabled={!!busy}
-                onClick={() => run(check)}
+                type="button"
+                className="ghost"
+                disabled={!!busy || !!pending}
+                onClick={() => run(() => checkServices(s))}
               >
-                Check pending transaction
+                Check connection
               </button>
-            )}
-          </p>
-        )}
-        {pending && missing === pending && (
-          <details className="shelf">
-            <summary>Was this transaction dropped or replaced?</summary>
-            <p>
-              Check the wallet activity and explorer first. A missing receipt
-              can still arrive. Clearing this reminder cannot cancel a transfer.
-              Never repeat a deposit until you know its result.
-            </p>
-            <button
-              disabled={!!busy}
-              className="ghost"
-              onClick={() => {
-                clearPending(pending);
-                setMissing("");
-                setError("");
-                setSession(undefined);
-                setStatus(
-                  "Reminder cleared. Reconnect and check the latest receipt before signing again.",
-                );
-              }}
-            >
-              I checked the wallet · clear reminder
-            </button>
-          </details>
-        )}
-        <div role="status" className={busy ? "working" : undefined}>
-          {busy || status}
-          {busy && <progress aria-label="Processing wallet action" />}
-        </div>
-        {syncWarning && <p role="status">{syncWarning}</p>}
-        {error && <p role="alert">{error}</p>}
-        {tx && !pending && txlink(tx)}
-        {hash && isHash(hash) && (
-          <p>
-            Deployment · {txlink(hash)} · <a href="#testnet">All campaigns</a>
-          </p>
-        )}
-        {latest && isHash(latest) && !hash && (
-          <p>
-            <a href={"#testnet/" + latest}>Resume last deployment →</a>
-          </p>
-        )}
-        {s && (
-          <>
-            <small>Connected · {s.account}</small>
-            <div className="line">
-              Test gas balance <b>{formatEther(s.gas)} tBNB</b>
+            </details>
+          )}
+          {health && <p role="status">{health}</p>}
+          <div className="tokenPanel">
+            <div className="row">
+              <button
+                className="ghost"
+                aria-expanded={setup}
+                onClick={() => setSetup(!setup)}
+              >
+                {setup ? "Hide token setup" : "Get test tokens"}
+              </button>
+              <LinkOut href={faucet}>tBNB faucet</LinkOut>
             </div>
-            {s.gas === 0n && (
-              <Note>
-                No test gas. This wallet can read the round but cannot pay for
-                transactions.
-              </Note>
+            {setup && (
+              <p>
+                Faucet requires a mainnet balance?{" "}
+                <LinkOut href="https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/">
+                  See official support options
+                </LinkOut>
+              </p>
             )}
-            <LinkOut href={etherscan + "address/" + token}>
-              Inspect cUSDCMock
-            </LinkOut>
-            <RoundShelf
-              key={s.account}
-              account={s.account}
-              hash={hash}
-              role={role}
-              end={s.end}
-            />
-            {!hash ? (
-              <>
-                <h2>Start a campaign</h2>
+            {setup &&
+              (s ? (
+                <TestTokens
+                  key={s.account}
+                  wallet={s}
+                  run={run}
+                  track={track}
+                  disabled={!!pending || !!busy}
+                />
+              ) : (
                 <p>
-                  Your account will be the sponsor. Terms are public and
-                  permanent. Check the recipient directly with the beneficiary.
-                  Deployment checks the network and services before signing.
+                  Connect a disposable BSC testnet wallet above. Get free test
+                  gas from the official faucet, then mint, approve and wrap mock
+                  USDC here.
                 </p>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    try {
-                      terms(s.account, token, to, list);
-                      setError("");
-                      repeatAddress("");
-                      review("Deploy");
-                    } catch (e) {
-                      setError((e as Error).message);
-                    }
-                  }}
+              ))}
+          </div>
+          {pending && (
+            <p>
+              {txlink(pending.split(":")[1])}{" "}
+              {s && (
+                <button
+                  className="link"
+                  disabled={!!busy}
+                  onClick={() => run(check)}
                 >
-                  <label>
-                    Beneficiary address
-                    <input
-                      value={to}
-                      required
-                      onChange={(e) => setTo(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Approved donors · one address per line
-                    <textarea
-                      required
-                      value={list}
-                      onChange={(e) => setList(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Funding window · minutes
-                    <input
-                      type="number"
-                      min={2}
-                      max={1440}
-                      required
-                      value={delay}
-                      onChange={(e) => setDelay(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Donation window · minutes
-                    <input
-                      type="number"
-                      min={1}
-                      max={43200}
-                      required
-                      value={duration}
-                      onChange={(e) => setDuration(e.target.value)}
-                    />
-                  </label>
-                  <button className="wide" disabled={!!pending || !!busy}>
-                    Review campaign
-                  </button>
-                </form>
-              </>
-            ) : (
-              r && (
+                  Check pending transaction
+                </button>
+              )}
+            </p>
+          )}
+          {pending && missing === pending && (
+            <details className="shelf">
+              <summary>Was this transaction dropped or replaced?</summary>
+              <p>
+                Check the wallet activity and explorer first. A missing receipt
+                can still arrive. Clearing this reminder cannot cancel a
+                transfer. Never repeat a deposit until you know its result.
+              </p>
+              <button
+                disabled={!!busy}
+                className="ghost"
+                onClick={() => {
+                  clearPending(pending);
+                  setMissing("");
+                  setError("");
+                  setSession(undefined);
+                  setStatus(
+                    "Reminder cleared. Reconnect and check the latest receipt before signing again.",
+                  );
+                }}
+              >
+                I checked the wallet · clear reminder
+              </button>
+            </details>
+          )}
+          <div role="status" className={busy ? "working" : undefined}>
+            {busy || status}
+            {busy && <progress aria-label="Processing wallet action" />}
+          </div>
+          {syncWarning && <p role="status">{syncWarning}</p>}
+          {error && <p role="alert">{error}</p>}
+          {tx && !pending && txlink(tx)}
+          {hash && isHash(hash) && (
+            <p>
+              Deployment · {txlink(hash)} · <a href="#testnet">All campaigns</a>
+            </p>
+          )}
+          {latest && isHash(latest) && !hash && (
+            <p>
+              <a href={"#testnet/" + latest}>Resume last deployment →</a>
+            </p>
+          )}
+          {s && (
+            <>
+              <small>Connected · {s.account}</small>
+              <div className="line">
+                Test gas balance <b>{formatEther(s.gas)} tBNB</b>
+              </div>
+              {s.gas === 0n && (
+                <Note>
+                  No test gas. This wallet can read the round but cannot pay for
+                  transactions.
+                </Note>
+              )}
+              <LinkOut href={etherscan + "address/" + token}>
+                Inspect cUSDCMock
+              </LinkOut>
+              <RoundShelf
+                key={s.account}
+                account={s.account}
+                hash={hash}
+                role={role}
+                end={s.end}
+              />
+              {hash && r && (
                 <>
                   <h2>{s.phase}</h2>
                   {(s.phase === "Funding" || s.phase === "Open") && (
@@ -1016,11 +958,121 @@ export default function Lab({ address: hash }: { address?: string }) {
                     </details>
                   )}
                 </>
-              )
-            )}
+              )}
+            </>
+          )}
+        </section>
+        {!hash && (
+          <>
+            <section className="card campaignDraft">
+              <h2>Start a campaign</h2>
+              <p>
+                The connected wallet becomes the sponsor. Confirm the
+                beneficiary address before signing. Campaign terms are public
+                and permanent.
+              </p>
+              <form
+                onChange={() => setDraftError("")}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!s || busy || pending) return;
+                  setDraftError("");
+                  try {
+                    terms(s.account, token, to, list);
+                    setError("");
+                    repeatAddress("");
+                    review("Deploy");
+                  } catch (e) {
+                    setDraftError((e as Error).message);
+                  }
+                }}
+              >
+                <label>
+                  Beneficiary address
+                  <input
+                    value={to}
+                    required
+                    onChange={(e) => setTo(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Approved donors · one address per line
+                  <textarea
+                    required
+                    value={list}
+                    onChange={(e) => setList(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Funding window · minutes
+                  <input
+                    type="number"
+                    min={2}
+                    max={1440}
+                    required
+                    value={delay}
+                    onChange={(e) => setDelay(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Donation window · minutes
+                  <input
+                    type="number"
+                    min={1}
+                    max={43200}
+                    required
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                  />
+                </label>
+                {s && draftError && <p role="alert">{draftError}</p>}
+                {!s && (
+                  <p>Connect your sponsor wallet to review this campaign.</p>
+                )}
+                <button className="wide" disabled={!s || !!pending || !!busy}>
+                  Review campaign
+                </button>
+              </form>
+            </section>
+            <section className="card openCampaign">
+              <h2>Open a campaign</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const field = e.currentTarget.elements.namedItem(
+                    "deployment",
+                  ) as HTMLInputElement;
+                  const value = field.value.trim();
+                  const id = value.replace(
+                    /^(?:https?:\/\/[^#\s]+)?#testnet\//,
+                    "",
+                  );
+                  if (!isHash(id)) {
+                    field.setCustomValidity(
+                      "Enter a Matchlock campaign link or a 0x deployment hash with 64 hex digits.",
+                    );
+                    field.reportValidity();
+                    return;
+                  }
+                  location.hash = "testnet/" + id;
+                }}
+              >
+                <label>
+                  Campaign link or deployment hash
+                  <input
+                    name="deployment"
+                    required
+                    placeholder="Paste link or 0x…"
+                    onChange={(e) => e.target.setCustomValidity("")}
+                  />
+                </label>
+                <button className="ghost">Open campaign →</button>
+              </form>
+              <a href="#evidence">Inspect a completed round →</a>
+            </section>
           </>
         )}
-      </section>
+      </div>
       {confirm && (
         <Dialog
           title={actionLabel(confirm) + " · testnet"}

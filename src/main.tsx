@@ -136,9 +136,11 @@ function App() {
             ))}
           </nav>
           <div className="actions">
-            <a className="btn small" href="#testnet">
-              Launch app <ArrowUpRight size={15} />
-            </a>
+            {!route.startsWith("testnet") && (
+              <a className="btn small" href="#testnet">
+                Launch app <ArrowUpRight size={15} />
+              </a>
+            )}
             <button
               id="toggle-nav"
               aria-controls="primary-nav"
@@ -174,15 +176,52 @@ function App() {
           <Home />
         )}
       </main>
-      <footer className="wrap row">
-        <a href="#home" className="brand">
-          <img width="26" alt="" src="./mark.svg" />
-          Matchlock
-        </a>
-        <span>Test assets only · No real donations</span>
-        <a href="#evidence">
-          Research & limits <ArrowUpRight size={15} />
-        </a>
+      <footer className="siteFooter">
+        <div className="wrap">
+          <div className="footerLinks">
+            <div>
+              <a href="#home" className="brand">
+                <img width="34" height="34" alt="" src="./mark.svg" />
+                Matchlock
+              </a>
+              <p>Confidential donation matching on BNB Smart Chain.</p>
+            </div>
+            <div>
+              <h2>Explore</h2>
+              <a href="#round">Sample round</a>
+              <a href="#trial">Organiser walkthrough</a>
+              <a href="#evidence">Research &amp; limits</a>
+            </div>
+            <div>
+              <h2>Resources</h2>
+              <a
+                href="https://github.com/Tajudeeen/matchlock"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub <ArrowUpRight size={15} />
+              </a>
+              <a
+                href="https://github.com/Tajudeeen/matchlock/blob/main/docs/architecture.md"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Architecture <ArrowUpRight size={15} />
+              </a>
+              <a
+                href="https://github.com/Tajudeeen/matchlock/blob/main/docs/production.md"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Production plan <ArrowUpRight size={15} />
+              </a>
+            </div>
+          </div>
+          <div className="footerBase">
+            <span>BSC testnet · Chain 97</span>
+            <span>Test assets only · No real donations</span>
+          </div>
+        </div>
       </footer>
     </>
   );

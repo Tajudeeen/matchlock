@@ -306,18 +306,76 @@ svg {
 .band h2 {
   margin-top: 10px;
 }
-footer.wrap {
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+main.wrap {
+  flex: 1;
+  margin: 0 auto;
+}
+.siteFooter {
   margin-top: 64px;
-  padding: 24px 0 40px;
-  border-top: 1px solid var(--border);
-  color: #576e62;
+  background: #0c352d;
+  color: #ccded4;
   font-size: 14px;
 }
-footer .brand {
-  font-size: 19px;
+.footerLinks {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 24px;
+  padding: 40px 0;
 }
-main {
-  min-height: 74vh;
+.footerLinks > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.footerLinks h2 {
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #b7ec78;
+  margin-bottom: 5px;
+}
+.footerLinks p {
+  color: inherit;
+  max-width: 265px;
+  margin: 0;
+}
+.footerLinks a {
+  color: #f4f6e8;
+  font-weight: 500;
+}
+.footerLinks .brand {
+  font-size: 22px;
+  font-weight: 800;
+}
+.footerBase {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid #ffffff30;
+  padding: 20px 0;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+@media (max-width: 660px) {
+  .footerLinks {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 12px;
+    padding: 28px 0;
+  }
+  .footerLinks > div:first-child {
+    grid-column: 1/-1;
+  }
+  .footerLinks a {
+    gap: 3px;
+  }
+  .footerBase {
+    flex-direction: column;
+  }
 }
 .slim {
   max-width: 740px;
@@ -496,8 +554,7 @@ dialog::backdrop {
     padding: 11px;
     font-size: 14px;
   }
-  .band,
-  footer.wrap {
+  .band {
     align-items: flex-start;
     flex-direction: column;
     gap: 17px;
@@ -608,7 +665,7 @@ dialog::backdrop {
   .actions {
     flex-wrap: wrap;
   }
-  footer.wrap {
+  .siteFooter {
     margin-top: 36px;
   }
   .card > .row {
@@ -1221,4 +1278,58 @@ main[tabindex="-1"]:focus {
 dialog:has(#confirm-recipient) {
   max-height: 88dvh;
   overflow-y: auto;
+}
+.dashGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.dashGrid .card {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dashGrid .walletPanel {
+  grid-column: 2;
+}
+.dashGrid .campaignDraft {
+  grid-area: 1/1/4/2;
+}
+.dashGrid .openCampaign {
+  grid-column: 2;
+}
+.dashGrid .openCampaign > a {
+  margin-top: 20px;
+  font-size: 14px;
+}
+.dashGrid .row {
+  flex-wrap: wrap;
+}
+.dashGrid .tokenPanel .row {
+  gap: 8px;
+}
+.dashGrid .walletPanel small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 830px) {
+  .dashboard {
+    max-width: 680px;
+    margin: auto;
+  }
+  .dashGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .dashGrid .card {
+    width: 100%;
+  }
+  .dashGrid .openCampaign {
+    order: 1;
+  }
+  .dashGrid .campaignDraft {
+    order: 2;
+  }
 }
