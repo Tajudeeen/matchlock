@@ -2,6 +2,7 @@
 360 passed
 390 passed
 Synthetic chain 97 wallet with no gas: deployment blocked before signing.
+A fresh outage after a good manual check blocked deployment with no signature or broadcast.
 Mobile setup requested only the missing 8 USDCMock and stopped after wallet rejection.
 Roster review, account isolation, saved link removal and missing receipt recovery passed.
 360px synthetic observer loaded the real third vault. Finalized summary visible, private recipient controls absent. No signing.

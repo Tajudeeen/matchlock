@@ -21,7 +21,7 @@ Reproduce with Node 24 from the repository root before regenerating the frontend
     npm audit --omit=dev
     npm --prefix chain audit --audit-level=high
 
-All 19 contract and 12 application tests passed in the reviewed build. The compiled creation bytecode and ABI matched the browser artifact exactly. No contract redeployment was required.
+All 19 contract and 17 application tests passed in the reviewed build. The compiled creation bytecode and ABI matched the browser artifact exactly. No contract redeployment was required.
 
 ## Remaining risks
 

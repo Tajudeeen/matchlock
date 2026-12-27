@@ -65,7 +65,18 @@ try {
   assert.ok(
     (await page.locator("dialog").innerText()).includes("0x" + "3".repeat(40)),
   );
-  await page.getByText("Continue to wallet").click();
+  const proceed = page.getByText("Continue to wallet");
+  const repeat = page.getByLabel("Confirm beneficiary address");
+  assert.ok(await proceed.isDisabled());
+  await repeat.fill("0x" + "3".repeat(40));
+  assert.ok(await proceed.isDisabled());
+  await repeat.fill("0x" + "2".repeat(40));
+  assert.ok(await proceed.isEnabled());
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByText("Review campaign").click();
+  assert.ok(await proceed.isDisabled());
+  await repeat.fill("0x" + "2".repeat(40));
+  await proceed.click();
   await page.getByText(/Add test gas/).waitFor();
   assert.deepEqual(await page.evaluate(() => window.writes), []);
   console.log(
@@ -76,6 +87,7 @@ try {
     (calls) => {
       const orig = window.ethereum.request;
       window.ethereum.request = async (args) => {
+        if (args.method === "eth_getCode") return "0x6000";
         if (args.method === "eth_getBalance") return "0x12345";
         if (args.method === "eth_call") {
           const tx = args.params[0];
@@ -111,6 +123,33 @@ try {
     },
   );
   await page.getByText("Refresh state").click();
+  const keyUrl = "https://relayer.testnet.zama.org/v2/keyurl";
+  await page.route(keyUrl, (route) =>
+    route.fulfill({
+      json: {
+        status: "succeeded",
+        response: {
+          fheKeyInfo: [{ fhePublicKey: { urls: ["https://example.org/key"] } }],
+        },
+      },
+    }),
+  );
+  await page.getByText("Network and service checks").click();
+  await page.getByText("Check connection", { exact: true }).click();
+  await page.getByText(/Last check passed at block 66/).waitFor();
+  await page.unroute(keyUrl);
+  await page.route(keyUrl, (route) =>
+    route.fulfill({ status: 503, body: "unavailable" }),
+  );
+  await page.getByText("Review campaign").click();
+  await repeat.fill("0x" + "2".repeat(40));
+  await proceed.click();
+  await page.getByText(/Zama key service unavailable/).waitFor();
+  assert.equal(await page.getByText(/Last check passed/).count(), 0);
+  assert.deepEqual(await page.evaluate(() => window.writes), []);
+  console.log(
+    "A fresh outage after a good manual check blocked deployment with no signature or broadcast.",
+  );
   await page.getByText("Get test tokens").click();
   const mint = page.getByText("Mint 8 USDCMock", { exact: true });
   await mint.click();

@@ -2,26 +2,31 @@
 > matchlock@1.0.0 test
 > node --test tests/*.test.mjs && npm --prefix chain test
 
-✔ Only valid positive amounts up to six decimals (3.523526ms)
-✔ Settlement identities over 10201 reserve and donation pairs (68.967654ms)
-✔ Duplicate claims and late deposits (1.342652ms)
-✔ saved samples validate shape, amounts, dates and settlement flags (0.777351ms)
-✔ reject invalid, duplicate, conflicting and oversized public rosters before review (58.306998ms)
-✔ account and network must still match before signing (1.891759ms)
-✔ separate wallet records, bounded bookmarks, reject malformed saved links (1.603725ms)
-✔ chain time countdown stops at the boundary (1.345777ms)
-✔ phase changes at the chain timestamp, including a late return (0.494435ms)
-✔ receipt selection cannot go beyond the recorded history (0.281794ms)
-✔ exact calldata for partial top-up, bounded approval, reset and wrap (160.896976ms)
-✔ wrong contract, stale balance or allowance, premature wrap stop before sending (43.968815ms)
-ℹ tests 12
+✔ recipient confirmation compares full addresses and validates checksums (3.960583ms)
+✔ chain constants stay aligned with the vault and SDK (0.654195ms)
+✔ checks require chain 97, RPC response and deployed code at every host (13.333773ms)
+✔ unexpected token and rate fail before deployment (11.811511ms)
+✔ relay failures, incomplete key metadata and stalled RPC fail closed (34.558374ms)
+✔ Only valid positive amounts up to six decimals (1.018093ms)
+✔ Settlement identities over 10201 reserve and donation pairs (13.76368ms)
+✔ Duplicate claims and late deposits (0.284989ms)
+✔ saved samples validate shape, amounts, dates and settlement flags (0.553453ms)
+✔ reject invalid, duplicate, conflicting and oversized public rosters before review (6.500736ms)
+✔ account and network must still match before signing (0.586262ms)
+✔ separate wallet records, bounded bookmarks, reject malformed saved links (0.862027ms)
+✔ chain time countdown stops at the boundary (0.238789ms)
+✔ phase changes at the chain timestamp, including a late return (0.165199ms)
+✔ receipt selection cannot go beyond the recorded history (0.207493ms)
+✔ exact calldata for partial top-up, bounded approval, reset and wrap (28.562889ms)
+✔ wrong contract, stale balance or allowance, premature wrap stop before sending (9.67833ms)
+ℹ tests 17
 ℹ suites 0
-ℹ pass 12
+ℹ pass 17
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1167.099907
+ℹ duration_ms 307.885192
 
 > chain@1.0.0 test
 > hardhat test
@@ -29,35 +34,35 @@
 
 
   MatchVault / Hardhat local FHE simulation
-    ✔ settles 5 against [2] and resists retries (626ms)
-    ✔ settles 2 against [5] and resists retries (648ms)
-    ✔ settles 500 against [80,120,150] and resists retries (1094ms)
-    ✔ settles 500 against [80,120,450] and resists retries (659ms)
-    ✔ settles 500 against [500] and resists retries (344ms)
-    ✔ settles 500 against [] and resists retries (324ms)
-    ✔ settles 0 against [80] and resists retries (465ms)
-    ✔ settles 1 against [1] and resists retries (348ms)
-    ✔ settles 0 against [] and resists retries (304ms)
-    ✔ keeps individual gifts and settlement restricted when gifts exceed the cap (340ms)
-    ✔ expired operator permission preserves the nonce and prior deposits (286ms)
-    ✔ protects receipts, rejects wrong roles, time, replay and overdraw (533ms)
+    ✔ settles 5 against [2] and resists retries (261ms)
+    ✔ settles 2 against [5] and resists retries (187ms)
+    ✔ settles 500 against [80,120,150] and resists retries (200ms)
+    ✔ settles 500 against [80,120,450] and resists retries (191ms)
+    ✔ settles 500 against [500] and resists retries (192ms)
+    ✔ settles 500 against [] and resists retries (139ms)
+    ✔ settles 0 against [80] and resists retries (145ms)
+    ✔ settles 1 against [1] and resists retries (143ms)
+    ✔ settles 0 against [] and resists retries (127ms)
+    ✔ keeps individual gifts and settlement restricted when gifts exceed the cap (150ms)
+    ✔ expired operator permission preserves the nonce and prior deposits (114ms)
+    ✔ protects receipts, rejects wrong roles, time, replay and overdraw (154ms)
     Frozen comparison v1
 case 1 payout 700 refund 150 direct gift reads formula/public/outsider 3 3 0 donor reads 3
-      ✔ case 1 compares formula, public model, vault and receipt access (616ms)
+      ✔ case 1 compares formula, public model, vault and receipt access (196ms)
 case 2 payout 700 refund 0 direct gift reads formula/public/outsider 1 1 0 donor reads 1
-      ✔ case 2 compares formula, public model, vault and receipt access (349ms)
+      ✔ case 2 compares formula, public model, vault and receipt access (139ms)
 case 3 payout 700 refund 0 direct gift reads formula/public/outsider 2 2 0 donor reads 2
-      ✔ case 3 compares formula, public model, vault and receipt access (409ms)
+      ✔ case 3 compares formula, public model, vault and receipt access (154ms)
 case 4 payout 0 refund 300 direct gift reads formula/public/outsider 0 0 0 donor reads 0
-      ✔ case 4 compares formula, public model, vault and receipt access (262ms)
+      ✔ case 4 compares formula, public model, vault and receipt access (107ms)
 case 5 payout 75 refund 0 direct gift reads formula/public/outsider 1 1 0 donor reads 1
-      ✔ case 5 compares formula, public model, vault and receipt access (369ms)
+      ✔ case 5 compares formula, public model, vault and receipt access (121ms)
 case 6 payout 78 refund 0 direct gift reads formula/public/outsider 3 3 0 donor reads 3
-      ✔ case 6 compares formula, public model, vault and receipt access (615ms)
+      ✔ case 6 compares formula, public model, vault and receipt access (192ms)
 
   Round enrollment
-    ✔ rejects a conflicted or duplicate roster and invalid window (171ms)
+    ✔ rejects a conflicted or duplicate roster and invalid window (40ms)
 
 
-  19 passing (11s)
+  19 passing (4s)
 

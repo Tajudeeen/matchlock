@@ -9,6 +9,7 @@ import {
   type ContractTransactionResponse,
 } from "ethers";
 import { Note, LinkOut, Dialog } from "./common";
+import { checkDeployment, confirmsRecipient } from "./deployment";
 import vault from "./vault.json";
 import { parse, fmt } from "./domain";
 import { Landscape } from "./Landscape";
@@ -54,6 +55,8 @@ const txlink = (hash: string) => (
   <LinkOut href={etherscan + "tx/" + hash}>View transaction</LinkOut>
 );
 export default function Lab({ address: hash }: { address?: string }) {
+  const [repeat, repeatAddress] = useState("");
+  const [health, setHealth] = useState("");
   const [setup, setSetup] = useState(false);
   const [session, setSession] = useState<Session>(),
     [busy, setBusy] = useState(""),
@@ -197,7 +200,26 @@ export default function Lab({ address: hash }: { address?: string }) {
       setBusy("");
     }
   }
+  async function checkServices(session: Session) {
+    setHealth("");
+    setBusy("Checking BSC, test tokens and Zama key service…");
+    try {
+      const block = await checkDeployment(session.provider);
+      setHealth(
+        "Last check passed at block " +
+          block +
+          ". BSC contracts and token settings responded. Zama key metadata was available.",
+      );
+    } catch (e: any) {
+      const message =
+        e?.code || !(e instanceof Error)
+          ? "BSC read failed. Check your wallet network and retry."
+          : e.message.slice(0, 190);
+      throw Error(message + " No transaction was sent by this check.");
+    }
+  }
   async function connect() {
+    setHealth("");
     if (!eth())
       throw Error(
         "Open this page in an EVM wallet browser or install an injected wallet. The sample round works without a wallet.",
@@ -385,6 +407,14 @@ export default function Lab({ address: hash }: { address?: string }) {
     await verifyAccount(eth(), s.account);
     if (localStorage.getItem(pendingKey))
       throw Error("Another transaction is pending. Refresh state first.");
+    if (kind === "Deploy") {
+      if (!confirmsRecipient(to, repeat))
+        throw Error("Confirm the full beneficiary address before deploying.");
+      await checkServices(s);
+      await verifyAccount(eth(), s.account);
+      if (localStorage.getItem(pendingKey))
+        throw Error("Another transaction is pending. Refresh state first.");
+    }
     const time = await now(s.provider);
     if (Number(await eth().request({ method: "eth_chainId" })) !== 97)
       throw Error("Wrong chain.");
@@ -552,6 +582,25 @@ export default function Lab({ address: hash }: { address?: string }) {
             {s ? "Refresh state" : "Connect wallet"}
           </button>
         </div>
+        {s && (
+          <details className="shelf">
+            <summary>Network and service checks</summary>
+            <p>
+              Check the connected network, token settings, Zama contracts and
+              public key service. No signature needed. This cannot guarantee
+              later encryption or decryption.
+            </p>
+            <button
+              type="button"
+              className="ghost"
+              disabled={!!busy || !!pending}
+              onClick={() => run(() => checkServices(s))}
+            >
+              Check connection
+            </button>
+          </details>
+        )}
+        {health && <p role="status">{health}</p>}
         <div className="tokenPanel">
           <div className="row">
             <button
@@ -671,7 +720,8 @@ export default function Lab({ address: hash }: { address?: string }) {
                 <h2>Start a campaign</h2>
                 <p>
                   Your account will be the sponsor. Terms are public and
-                  permanent. Use test wallets only.
+                  permanent. Check the recipient directly with the beneficiary.
+                  Deployment checks the network and services before signing.
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -679,6 +729,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                     try {
                       terms(s.account, token, to, list);
                       setError("");
+                      repeatAddress("");
                       review("Deploy");
                     } catch (e) {
                       setError((e as Error).message);
@@ -1006,7 +1057,41 @@ export default function Lab({ address: hash }: { address?: string }) {
                       ? "Refund the outstanding balance to " + s?.owner
                       : "Vault " + String(r?.target)}
           </p>
-          <button className="wide" onClick={() => run(() => act(confirm))}>
+          {confirm === "Deploy" && (
+            <>
+              <label htmlFor="confirm-recipient">
+                Confirm beneficiary address
+              </label>
+              <p id="recipient-note">
+                The payout address cannot be changed. Enter the full address
+                again from the beneficiary’s trusted message. A match checks
+                spelling only.
+              </p>
+              <input
+                id="confirm-recipient"
+                autoComplete="off"
+                spellCheck={false}
+                value={repeat}
+                onChange={(e) => repeatAddress(e.target.value)}
+                aria-describedby="recipient-note recipient-status"
+                aria-invalid={!!repeat && !confirmsRecipient(to, repeat)}
+              />
+              <p id="recipient-status" aria-live="polite">
+                {repeat
+                  ? confirmsRecipient(to, repeat)
+                    ? "Addresses match."
+                    : "Addresses do not match. Check the full address."
+                  : ""}
+              </p>
+            </>
+          )}
+          <button
+            className="wide"
+            disabled={
+              !!busy || (confirm === "Deploy" && !confirmsRecipient(to, repeat))
+            }
+            onClick={() => run(() => act(confirm))}
+          >
             Continue to wallet
           </button>
         </Dialog>

@@ -1201,3 +1201,24 @@ main[tabindex="-1"]:focus {
     font-size: 16px;
   }
 }
+#confirm-recipient {
+  width: 100%;
+  font-size: 16px;
+  min-height: 44px;
+}
+#confirm-recipient[aria-invalid="true"] {
+  border-color: #97382a;
+}
+#recipient-note,
+#recipient-status {
+  font-size: 14px;
+  line-height: 1.45;
+}
+#recipient-status {
+  min-height: 1.45em;
+  margin: 8px 0;
+}
+dialog:has(#confirm-recipient) {
+  max-height: 88dvh;
+  overflow-y: auto;
+}
