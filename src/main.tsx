@@ -1,3 +1,4 @@
+import { Visibility } from "./Visibility";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -246,8 +247,8 @@ function Home() {
             <em>Get matched.</em>
           </h1>
           <p>
-            Sponsors match gifts up to a limit. Matchlock calculates the payout
-            and refund while keeping individual amounts encrypted.
+            Match gifts up to a funded cap. Calculate the payout and refund
+            without publishing individual gift amounts.
           </p>
           <div className="actions">
             <a href="#round" className="btn">
@@ -269,6 +270,10 @@ function Home() {
           Run the organiser test <ArrowRight size={16} />
         </a>
       </div>
+      <details className="compare">
+        <summary>Compare public and confidential gifts</summary>
+        <Visibility />
+      </details>
       <section className="how">
         <div className="row">
           <h2>How matching works</h2>
@@ -1047,6 +1052,7 @@ function Evidence() {
           </li>
         </ol>
       </article>
+      <Visibility />
       <h2>Why matching is hard</h2>
       <p>
         Two examples informed the design. Neither organization is a Matchlock

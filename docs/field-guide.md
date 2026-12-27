@@ -1,0 +1,29 @@
+# When confidential matching earns its cost
+
+## Evidence and limits
+
+| Primary source | What happened | What this establishes |
+| --- | --- | --- |
+| [Funding the Commons, Funding Internet Freedom retrospective, sections 7 and 8](https://www.fundingthecommons.io/funding-internet-freedom/) | Monero accounted for 27% of direct donation value. Projects exported wallet records to verify those contributions. Some initial payouts mixed up total funds and matching funds and were corrected. | People actually used private rails, and reconciliation required work. The report does not attribute the payout errors to privacy. |
+| [Zcash sponsor, May 2020](https://forum.zcashcommunity.com/t/announcing-a-crowd-funding-campaign-for-a-gitcoin-zcash-pilot/36457/12) | A sponsor asked how to calculate the amount owed without matching earlier sponsor contributions again. | There is a concrete need to separate gifts from reserve funding. |
+| [Zcash Community Grants minutes, December 2026](https://forum.zcashcommunity.com/t/zcash-community-grants-zcg-meeting-minutes-12-8-2026/60015/1) | Committee members questioned a $6,000 offline payout checker. One preferred a spreadsheet. | Additional reporting alone has a weak case. This was a different proposal. |
+
+Matchlock targets a small grant campaign with one known sponsor, one recipient, an agreed donor list and a capped one-for-one match. The original campaign used multiple assets, multiple recipients and quadratic allocation. Matchlock cannot settle that historical round or check donations sent outside its vault.
+
+## Alternatives
+
+| Approach | Why choose it | What to check before switching |
+| --- | --- | --- |
+| [Charitable Impact](https://help.charitableimpact.com/article/205-matching-gifts-to-giving-groups-and-campaigns) | Hosted matching, optional sponsor anonymity and unused funds returned for a dated match. | If its account model and privacy policy suffice, use it. Sponsor anonymity is distinct from calculating on encrypted contribution amounts. |
+| [Funding the Commons workflow](https://www.fundingthecommons.io/funding-internet-freedom/) | Multiple assets, donor choice, direct donations and human reconciliation. | Prefer this flexibility when funds cannot go into one vault. |
+| Private spreadsheet and multisig | Keep records off-chain and require multiple approvals. | Usually simpler when a trusted reconciler may see amounts and the approvers can check payments. |
+| Transparent escrow | Enforces the same cap and prevents duplicate payment in our [local comparison](protocol.md). | Choose it if public gift amounts are acceptable. |
+| Matchlock | The vault settles from encrypted credits and fixes both destinations before funding. | Requires a supported asset, pre-funding, public account links and acceptance of contract and decryption-service risk. |
+
+## Pilot and rejection criteria
+
+A candidate for a research conversation is a past internet-freedom campaign operator who handled direct and matching money. No project listed here has agreed to test or endorse Matchlock. Start with a separate, synthetic single-beneficiary round. Do not request donor records.
+
+Ask the operator to describe their last close, the people allowed to see amounts and who controls the reserve. Give them the [uncoached test](https://matchlock-esde.onrender.com/#trial). Record elapsed time, first hesitation, help requests, predicted payout and refund, and whether they finish both steps. Score correct unaided completion separately from a willingness to pilot. Ask for permission before quoting.
+
+Stop pursuing this segment if operators cannot pre-fund, require unrestricted public donors or multiple assets, or have a satisfactory private ledger and approval process. A concrete next step is a named sponsor willing to rehearse a capped round with test assets. No independent completion rate, customer, willingness to pay or time saving is established.

@@ -1,17 +1,8 @@
-axe-core 4.14.1, headless Chromium, 390 x 844, reduced motion, initial disconnected routes. Lists show violations detected. No human accessibility assessment.
-Before
+axe-core 4.14.1 • Chromium 360 x 810 • no wallet • empty list means no automated violation detected
 home []
-round []
-trial []
-verify []
-create [['heading-order', [['h3']]]]
 evidence []
-testnet [['heading-order', [['h3']]]]
-After
-home []
 round []
-trial []
 verify []
 create []
-evidence []
+trial []
 testnet []

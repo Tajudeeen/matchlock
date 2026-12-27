@@ -94,3 +94,23 @@ export function deadline(target: number, now: number) {
     .map((x) => String(x).padStart(2, "0"))
     .join(":");
 }
+
+export function campaignPhase(
+  time: number,
+  start: number,
+  end: number,
+  frozen: boolean,
+) {
+  return frozen
+    ? "Finalized"
+    : time < start
+      ? "Funding"
+      : time < end
+        ? "Open"
+        : "Ready to close";
+}
+export function receiptIndex(raw: string, count: bigint) {
+  if (!/^(0|[1-9]\d{0,77})$/.test(raw)) return null;
+  const n = BigInt(raw);
+  return n < count ? n : null;
+}

@@ -4,6 +4,10 @@ Matchlock helps campaign organisers pay one beneficiary and return unused funds 
 
 [**Try Matchlock without a wallet**](https://matchlock-esde.onrender.com/#round) · [Inspect three completed rounds](https://matchlock-esde.onrender.com/#evidence) · [Launch on BSC testnet](https://matchlock-esde.onrender.com/#testnet)
 
+**BNB Privacy Hackathon · Zama track · BSC testnet only.** Solidity, Zama FHE, confidential tokens, React and TypeScript.
+
+[Evidence for the problem and alternatives](docs/field-guide.md) · [Settlement diagrams, costs and mainnet gates](docs/production.md) · [Internal review](docs/release-review.md)
+
 ## Try one payout
 
 1. Open the sample above. If you have tried it before, reset the example. The library already has 200 in gifts and a sponsor has reserved 500.
@@ -23,6 +27,19 @@ A spreadsheet, a public escrow model and Matchlock all got [six payout and refun
 On BSC testnet, the [SDK denied a separate wallet](evidence/observer.log) access to one donor receipt. Addresses and timing remain public. Wrapping and single-donor totals can reveal amounts by inference. The [20 transaction links](https://matchlock-esde.onrender.com/#evidence) show activity, not plaintext amounts.
 
 [Architecture and risks](docs/architecture.md) · [Run locally](#local-setup) · [Test tokens](#get-test-tokens) · [Test output](evidence/tests.log) · [Mobile checks](evidence/accessibility.log)
+
+## Who can check the amounts?
+
+On the [evidence page](https://matchlock-esde.onrender.com/#evidence), choose a viewer under **Who can read the amounts?** The interactive table uses fictional values. To check actual wallet permissions, use the read-only tests below.
+
+| Data | Direct access in Matchlock |
+| --- | --- |
+| Individual credited contribution | Its sender |
+| Reserve and remaining refund | Sponsor |
+| Remaining payout | Beneficiary |
+| Addresses, timing, participation and wrapping | Public |
+
+The [real testnet checks](evidence/third-stress.log) covered both donor accounts, the sponsor, the beneficiary and an unrelated address. A sponsor can infer the earned match from the reserve and refund. A single donor's amount can sometimes be inferred. Matchlock provides amount confidentiality, not anonymity.
 
 ## Test the workflow with a campaign organiser
 
@@ -81,7 +98,7 @@ Open the full web app at `/#testnet` with an injected EVM wallet. Use separate d
 
 Open a verified round and expand **My campaigns** to save a local name. The shared link contains only the deployment transaction hash. Labels and bookmarks stay in this browser, grouped by account, and are readable by other users of the device. Keep the original link as a backup. Older deployments may also appear under the shared legacy resume link.
 
-The timer estimates the window from the latest block read at refresh. Refresh at a boundary. The contract uses block time. At settlement, the sponsor and beneficiary should reveal their remaining entitlement before requesting a claim. Anyone may submit the transaction, but the recipient is fixed.
+The timer estimates block time. When the visible campaign is idle, read-only checks update the phase and spending permission. Checks pause during token setup, signing, pending operations and private viewing. Use Refresh state if a change is delayed. The contract uses block time. At settlement, the sponsor and beneficiary should reveal their remaining entitlement before requesting a claim. Anyone may submit the transaction, but the recipient is fixed.
 
 ## Safety review and recovery
 
@@ -150,9 +167,21 @@ Run `npm --prefix chain run compile` then `node scripts/stress.mjs`. The script 
 
 A separate constructor simulation uses synthetic inputs and the configured wrapper to exercise an above-cap payout, retry and refund. This checks that the chain accepts those operations. Only local mock-FHE tests assert the resulting amounts. A read of the access list does not test a live decryption request.
 
+## Reproduce the release checks
+
+Run from the repository root after local setup. The observer script signs only a disposable viewing permit. No user key is required.
+
+    node scripts/gas.mjs
+    node scripts/stress.mjs --third
+    node scripts/expiry.mjs
+    node scripts/observer.mjs
+    node tests/public-round.mjs
+
+The [20 vault receipts](evidence/gas.csv) cost 0.0012902109 tBNB in total. Setup and service costs are excluded. The last command uses a synthetic read-only observer in a mobile-width browser against a deployed vault. It cannot sign a payment. Historical checks need an RPC with historical state.
+
 ## Evidence and limits
 
-- evidence/tests.log records 19 local Hardhat mock-FHE cases and 10 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
+- evidence/tests.log records 19 local Hardhat mock-FHE cases and 12 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
 - A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. The tester reopened the third campaign on a phone with the beneficiary account and confirmed its settled status and expected private balance. See the [release review](docs/release-review.md). See the [single-receipt observer test](docs/protocol.md#separate-live-permission-check) for the scope of the live denial. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.

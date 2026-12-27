@@ -1,0 +1,64 @@
+# Production gates and incident handling
+
+BSC testnet only. The current contract constrains its chain and token. Production would require a separate reviewed build and new deployment. The existing testnet links must stay tied to their original bytecode.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  UI[React and wallet] -->|Encrypt locally| SDK[Zama SDK]
+  SDK -->|Encrypted input and proof via signed transaction| V[MatchVault on BSC testnet]
+  V <-->|Actual transfer amounts| T[Confidential token]
+  V -->|Encrypted arithmetic and access grants| F[Zama protocol]
+  UI -->|Signed viewing request| F
+  F -->|Permitted values| UI
+```
+
+## Settlement
+
+```mermaid
+flowchart TD
+  A[Sponsor reserve before opening] --> C[Freeze after deadline]
+  B[Eligible gifts during window] --> C
+  C --> D[Encrypted minimum of gifts and reserve]
+  D --> E[Beneficiary due = gifts plus match]
+  D --> F[Sponsor refund = reserve less match]
+  E --> G[Transfer to fixed beneficiary]
+  F --> H[Transfer to fixed sponsor]
+  G --> I[Reduce due by amount actually moved]
+  H --> J[Reduce refund by amount actually moved]
+```
+
+The initial input is visible to its sender on their device. The wallet submits encrypted data. The contract records actual encrypted credits, not promises. Individual receipt handles are readable publicly but SDK viewing is permissioned. Settlement can be triggered by anyone. Each recipient checks their own remaining amount and wallet delta privately. Revealing a result creates plaintext on the viewing device. Hiding it cannot revoke a screenshot. No global viewing key is issued by this app.
+
+## Release gates
+
+| Owner | Evidence required before production | Block launch if |
+| --- | --- | --- |
+| Operator | Verify beneficiary control out of band, roster, close time, jurisdictional requirements and reserve policy. Rehearse with a real operator using test assets. | An incorrect destination, abandoned sponsor or zero match has no accepted remedy. |
+| Contract reviewer | Independent review of token restrictions, numeric bounds, replay protection, operator expiry, actual credit accounting, claim retries, roles and the access list. Reproduce the build from lockfiles. | Any material defect remains or deployed creation code and parameters differ from review. |
+| Integrator | Confirm production token, wrapper, RPC, relayer, decryption availability, custody assumptions and service costs against current registries. | Only mock assets are available or a critical service has no recovery procedure. |
+| QA | Test two donors, live expiry and reauthorisation while open, direct transfers, repeated claims, lost connections, replaced transactions, wrong accounts and mobile recovery on a release candidate. | A failed attempt can cause accidental duplicate spending or reveal someone else's receipt. |
+| Operations | Document incident ownership, alerts, limits, support and production budget. Start with a capped pilot after all gates pass. | No incident response owner, no operating budget or no sponsor consent. |
+
+## Recovery
+
+- **No wallet confirmation yet.** Check chain, account and destination. A rejected wallet request can be reviewed again. An unknown broadcast requires a transaction-history check first.
+- **Pending or replaced transaction.** Keep the original hash, check the wallet activity and explorer for a replacement, reconnect the original wallet and use Check pending transaction. Do not repeat a deposit until the latest receipt and nonce are reconciled.
+- **Expired permission.** Confirm the window is still open. Refresh state, check for a prior receipt, approve again, then submit once. The simulated test covers renewal. Live expiry coincided with closing.
+- **Delayed private view.** Retry viewing only. A mined receipt proves execution. Check the actual credit before sending again.
+- **Claim interruption.** Check the authorised remainder and before/after balance. If nothing remains, stop. A repeat can still consume gas.
+- **Wrong recipient, lost keys or direct transfer.** Stop new activity, preserve public transaction references and notify the operator privately. There is no administrator, pause, recovery transfer or cancellation in this vault. A new deployment cannot recover locked funds.
+
+## Testnet cost measurement
+
+Run `node scripts/gas.mjs` after installing the app dependencies. Compare output with [20 receipts](../evidence/gas.csv). Each successful receipt is checked against its hash and vault on chain 97. Fee in wei equals gas used times effective gas price.
+
+| Round | Receipts | Recorded gas fees in tBNB |
+| --- | ---: | ---: |
+| Partial reserve with repeat claims | 8 | 0.0004860135 |
+| Full reserve used | 5 | 0.0003431788 |
+| Two donor wallets | 7 | 0.0004610186 |
+| Total | 20 | 0.0012902109 |
+
+This is the cost of the listed vault transactions only. It excludes minting, wrapping, approvals, failed attempts, hosting, RPC and protocol service charges. No mainnet or fiat cost is inferred. Before pricing a pilot, record these separately and budget for retries, support and independent review.

@@ -42,6 +42,8 @@ const now = async (p: BrowserProvider) =>
   (await p.getBlock("latest"))!.timestamp;
 const recentKey = "ml-deployment";
 import {
+  campaignPhase,
+  receiptIndex,
   pendingKey as pendingFor,
   terms,
   verifyAccount,
@@ -98,6 +100,83 @@ export default function Lab({ address: hash }: { address?: string }) {
       eth()?.removeListener?.("chainChanged", clear);
     };
   }, []);
+  const [syncWarning, warn] = useState("");
+  const selected = receiptIndex(index, s?.n ?? 0n);
+  function chooseReceipt(n: bigint) {
+    reveal("");
+    setIndex(String(n));
+  }
+  // Read-only boundary checks. Never open a wallet prompt in the background.
+  useEffect(() => {
+    if (
+      !s ||
+      !r ||
+      busy ||
+      pending ||
+      confirm ||
+      result ||
+      setup ||
+      s.phase === "Finalized"
+    )
+      return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const boundary = s.phase === "Funding" ? s.start! : s.end!;
+    async function sync() {
+      if (document.visibilityState === "visible") {
+        try {
+          await verifyAccount(eth(), s!.account);
+          const [time, frozen, authorized, n] = await Promise.all([
+            now(s!.provider),
+            r!.finalized(),
+            s!.asset.isOperator(s!.account, r!.target),
+            r!.next(s!.account),
+          ]);
+          if (cancelled) return;
+          const phase = campaignPhase(Number(time), s!.start!, s!.end!, frozen);
+          warn("");
+          if (
+            phase !== s!.phase ||
+            authorized !== s!.authorized ||
+            n !== s!.n
+          ) {
+            setSession((prev) =>
+              prev === s
+                ? {
+                    ...s!,
+                    phase,
+                    authorized,
+                    n,
+                    clock: Number(time) * 1000 - Date.now(),
+                  }
+                : prev,
+            );
+            if (n !== s!.n) setIndex(n ? String(n - 1n) : "");
+            return;
+          }
+        } catch {
+          if (!cancelled)
+            warn(
+              "Automatic update paused. Use Refresh state before continuing.",
+            );
+        }
+      }
+      if (!cancelled) timer = setTimeout(sync, 15000);
+    }
+    timer = setTimeout(
+      sync,
+      s.phase === "Ready to close"
+        ? 15000
+        : Math.max(
+            1200,
+            Math.min(30000, boundary * 1000 - Date.now() - s.clock! + 800),
+          ),
+    );
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [s, r, busy, pending, confirm, result, setup]);
   async function run(fn: () => Promise<void>) {
     setError("");
     setStatus("");
@@ -186,16 +265,11 @@ export default function Lab({ address: hash }: { address?: string }) {
         authorized: await asset.isOperator(signer.address, round.target),
         n,
         clock: Number(time) * 1000 - Date.now(),
-        phase: frozen
-          ? "Finalized"
-          : time < start
-            ? "Funding"
-            : time < end
-              ? "Open"
-              : "Ready to close",
+        phase: campaignPhase(Number(time), Number(start), Number(end), frozen),
       });
       setIndex(n ? String(n - 1n) : "");
     }
+    warn("");
     setSession(next);
     setPending(
       localStorage.getItem(pendingFor(next.account)) ||
@@ -218,7 +292,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         "Storage unavailable. Save the transaction link before leaving.",
       );
     }
-    setBusy("Broadcast. Waiting for confirmation…");
+    setBusy("Sent to BSC testnet. Waiting for confirmation. Do not resend.");
     let receipt;
     try {
       receipt = await t.wait(1, 90000);
@@ -366,7 +440,7 @@ export default function Lab({ address: hash }: { address?: string }) {
     const n = parse(amount);
     const sdk = (await import("./privacy")).makeSDK(eth());
     try {
-      setBusy("Encrypting on this device…");
+      setBusy("Encrypting your amount locally. A signature request follows…");
       const { encryptedValues, inputProof } = await sdk.encrypt({
         values: [{ type: "euint64", value: n }],
         userAddress: s.account as `0x${string}`,
@@ -382,6 +456,8 @@ export default function Lab({ address: hash }: { address?: string }) {
   async function unlock(kind: string) {
     if (!s || !r) return;
     await verifyAccount(eth(), s.account);
+    if (kind === "receipt" && selected === null)
+      throw Error("Choose a recorded receipt.");
     const handle =
       kind === "receipt"
         ? await r.receipt(s.account, BigInt(index))
@@ -551,7 +627,11 @@ export default function Lab({ address: hash }: { address?: string }) {
             </button>
           </details>
         )}
-        <div role="status">{busy || status}</div>
+        <div role="status" className={busy ? "working" : undefined}>
+          {busy || status}
+          {busy && <progress aria-label="Processing wallet action" />}
+        </div>
+        {syncWarning && <p role="status">{syncWarning}</p>}
         {error && <p role="alert">{error}</p>}
         {tx && !pending && txlink(tx)}
         {hash && isHash(hash) && (
@@ -665,27 +745,38 @@ export default function Lab({ address: hash }: { address?: string }) {
                         ? s.n
                           ? "Use Check funded reserve before funding again."
                           : "Fund the reserve before donations open. Allow vault access, fund the reserve, then check the funded amount."
-                        : "Wait until opening time, then refresh the round."
+                        : "Gifts open when the funding window ends."
                       : s.phase === "Open"
                         ? s.eligible
                           ? s.n
                             ? "View your latest contribution before sending another gift."
                             : "Allow vault access, contribute, then view your contribution."
-                          : "Donations are open. Refresh after closing time."
+                          : "Gifts are open. Settlement becomes available after closing."
                         : s.phase === "Ready to close"
                           ? "Choose Calculate payouts once to determine the payout and refund."
                           : "Only claim an outstanding balance. Repeat calls cost test gas."}
                   </Note>
-                  <p>
-                    Role ·{" "}
-                    {owner
-                      ? "Sponsor"
-                      : recipient
-                        ? "Beneficiary"
-                        : s.eligible
-                          ? "Eligible donor"
-                          : "Observer"}
-                  </p>
+                  <p>Role · {role}</p>
+                  {s.phase === "Finalized" && (
+                    <section className="phaseBox">
+                      <h3>Settlement summary</h3>
+                      <p>
+                        The beneficiary receives gifts plus the funded match.
+                        Any unused reserve returns to the sponsor.
+                      </p>
+                      <p>
+                        {owner
+                          ? "Check your remaining refund before claiming."
+                          : recipient
+                            ? "Check your remaining payout before claiming."
+                            : s.eligible
+                              ? "You can check your own receipts. Only the recipients can check the amounts still due."
+                              : "The amounts due are private to their recipients."}{" "}
+                        Finalized means calculated. Check the remaining amount
+                        and wallet balance to confirm payment.
+                      </p>
+                    </section>
+                  )}
                   <details className="shelf">
                     <summary>Who can see what?</summary>
                     <p>
@@ -789,12 +880,42 @@ export default function Lab({ address: hash }: { address?: string }) {
                           }}
                         />
                       </label>
+                      {s.n! > 1n && (
+                        <div className="receiptNav">
+                          <button
+                            disabled={
+                              !!busy || selected === null || selected === 0n
+                            }
+                            onClick={() => chooseReceipt(selected! - 1n)}
+                          >
+                            Previous
+                          </button>
+                          <button
+                            disabled={
+                              !!busy ||
+                              selected === null ||
+                              selected + 1n >= s.n!
+                            }
+                            onClick={() => chooseReceipt(selected! + 1n)}
+                          >
+                            Next
+                          </button>
+                          <button
+                            disabled={!!busy || selected === s.n! - 1n}
+                            onClick={() => chooseReceipt(s.n! - 1n)}
+                          >
+                            Latest
+                          </button>
+                        </div>
+                      )}
+                      {selected === null && (
+                        <small>
+                          Enter a whole receipt number from 0 to{" "}
+                          {String(s.n! - 1n)}.
+                        </small>
+                      )}
                       <button
-                        disabled={
-                          !!busy ||
-                          !/^(0|[1-9]\d{0,77})$/.test(index) ||
-                          BigInt(index) >= s.n!
-                        }
+                        disabled={!!busy || selected === null}
                         onClick={() => run(() => unlock("receipt"))}
                       >
                         {owner ? "View my deposit" : "View my contribution"}
@@ -824,7 +945,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                     </button>
                   )}
                   {result && (
-                    <p>
+                    <p className="liveResult">
                       {result}{" "}
                       <button className="link" onClick={() => reveal("")}>
                         Hide
@@ -868,7 +989,9 @@ export default function Lab({ address: hash }: { address?: string }) {
                   .split(/[\s,]+/)
                   .join(", ")
               : confirm === "Deposit"
-                ? "Transfer up to " +
+                ? (owner
+                    ? "Fund the reserve with up to "
+                    : "Gifts are final and may receive no match. Transfer up to ") +
                   amount +
                   " cUSDCMock to " +
                   String(r?.target) +

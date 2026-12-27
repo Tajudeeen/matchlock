@@ -1084,4 +1084,120 @@ dialog p {
     opacity: 0.36;
   }
 }
-.card h2.minorTitle{font-size:1.18rem;margin:0} main[tabindex="-1"]:focus{outline:none}
+.card h2.minorTitle {
+  font-size: 1.18rem;
+  margin: 0;
+}
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.compare {
+  margin: 20px 0;
+}
+.compare > summary,
+.visibility summary {
+  font-weight: 700;
+  color: var(--green);
+  cursor: pointer;
+  padding: 12px 0;
+}
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.views button {
+  padding: 9px 14px;
+  min-height: 44px;
+  background: #ecf4ea;
+  color: #154237;
+  border: 1px solid var(--border);
+}
+.views button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+.visibility table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.visibility caption {
+  text-align: left;
+  padding: 16px 0;
+  font-weight: 700;
+}
+.visibility th,
+.visibility td {
+  padding: 11px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+.visibility th:first-child {
+  text-align: left;
+}
+.visibility tbody td:last-child {
+  background: #f1f7ec;
+  color: #075646;
+  font-weight: 700;
+}
+.visibility a {
+  overflow-wrap: anywhere;
+}
+.walletPanel .phaseBox,
+.walletPanel .liveResult {
+  background: #edf6e9;
+  border-radius: 14px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.phaseBox h3 {
+  margin: 0 0 8px;
+}
+.walletPanel .receiptNav {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.walletPanel .receiptNav button {
+  min-height: 44px;
+  flex: 1;
+  justify-content: center;
+}
+.walletPanel > [role="status"].working:not(:empty) {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  border-radius: 12px;
+  padding: 14px;
+  background: #064a3e;
+  color: white;
+}
+.working progress {
+  width: 100%;
+  display: block;
+  margin-top: 8px;
+  accent-color: #cef67c;
+  height: 6px;
+}
+@media (max-width: 560px) {
+  .visibility.card {
+    padding: 16px;
+  }
+  .visibility table {
+    font-size: 13px;
+  }
+  .visibility th,
+  .visibility td {
+    padding: 10px 3px;
+  }
+  .views button {
+    font-size: 14px;
+    flex: 1 1 40%;
+  }
+  .walletPanel input {
+    font-size: 16px;
+  }
+}

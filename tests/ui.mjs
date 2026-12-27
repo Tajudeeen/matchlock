@@ -45,6 +45,22 @@ try {
       path: "evidence/home" + width + ".png",
       fullPage: true,
     });
+    await click("Compare public and confidential gifts");
+    const privacy = page.locator(".visibility");
+    for (const [name, count] of [
+      ["Donor A", 4],
+      ["Sponsor", 3],
+      ["Beneficiary", 4],
+      ["Public", 5],
+    ]) {
+      await privacy.getByRole("button", { name, exact: true }).click();
+      assert.equal(
+        await privacy.getByText("Encrypted", { exact: true }).count(),
+        count,
+      );
+      await fits();
+    }
+    await click("Compare public and confidential gifts");
     const slider = page.getByRole("slider", { name: /Sample gifts/ });
     await slider.press("End");
     await see("1,500");

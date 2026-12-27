@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  campaignPhase,
+  receiptIndex,
   terms,
   pendingKey,
   recentKey,
@@ -68,4 +70,17 @@ test("separate wallet records, bounded bookmarks, reject malformed saved links",
 test("chain time countdown stops at the boundary", () => {
   assert.equal(deadline(3662, 1), "01:01:01");
   assert.match(deadline(100, 100), /Refresh/);
+});
+test("phase changes at the chain timestamp, including a late return", () => {
+  assert.deepEqual(
+    [9, 10, 19, 20, 100].map((t) => campaignPhase(t, 10, 20, false)),
+    ["Funding", "Open", "Open", "Ready to close", "Ready to close"],
+  );
+  assert.equal(campaignPhase(100, 10, 20, true), "Finalized");
+});
+test("receipt selection cannot go beyond the recorded history", () => {
+  for (const s of ["", "01", "-1", "1.5", "3", "1".repeat(79)])
+    assert.equal(receiptIndex(s, 3n), null);
+  assert.equal(receiptIndex("0", 0n), null);
+  assert.equal(receiptIndex("2", 3n), 2n);
 });
