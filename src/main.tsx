@@ -22,6 +22,7 @@ import "@fontsource-variable/dm-sans/index.css";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
+  sampleStatus,
   isSavedRound,
   amounts,
   fmt,
@@ -71,6 +72,17 @@ function read() {
   };
 }
 const demo = "Fictional balances · Stored on this device only";
+const pageTitles: Record<string, string> = {
+  home: "Private donation matching",
+  round: "Practice campaign",
+  trial: "Organiser walkthrough",
+  create: "Create a practice campaign",
+  verify: "Check the calculation",
+  evidence: "Test network results",
+  testnet: "Campaign dashboard",
+  privacy: "Privacy notice",
+  terms: "Terms of use",
+};
 function App() {
   const [route, setRoute] = useState(location.hash.slice(1) || "home"),
     [menu, setMenu] = useState(false);
@@ -87,6 +99,12 @@ function App() {
     document.addEventListener("keydown", closeMenu);
     return () => document.removeEventListener("keydown", closeMenu);
   }, [menu]);
+  useEffect(() => {
+    const page = route.startsWith("testnet/")
+      ? "Campaign details"
+      : (pageTitles[route] ?? pageTitles.home);
+    document.title = page + " — Matchlock";
+  }, [route]);
   function save(r: Round) {
     try {
       localStorage.setItem(store, JSON.stringify(r));
@@ -159,7 +177,9 @@ function App() {
         {warning && ["round", "verify", "create"].includes(route) && (
           <p role="status">{warning}</p>
         )}
-        {route === "trial" ? (
+        {route === "privacy" || route === "terms" ? (
+          <AboutUsage privacy={route === "privacy"} />
+        ) : route === "trial" ? (
           <Trial />
         ) : route === "round" ? (
           <Workspace r={round} save={save} />
@@ -220,13 +240,112 @@ function App() {
               </a>
             </div>
           </div>
+          <div className="supportLinks">
+            <a href="#privacy">Privacy notice</a>
+            <a href="#terms">Terms of use</a>
+            <LinkOut href="https://github.com/Tajudeeen/matchlock/issues/new">
+              Report a problem on GitHub
+            </LinkOut>
+          </div>
           <div className="footerBase">
+            <span>© {new Date().getFullYear()} Matchlock</span>
             <span>BSC testnet · Chain 97</span>
             <span>Test assets only · No real donations</span>
           </div>
         </div>
       </footer>
     </>
+  );
+}
+function AboutUsage({ privacy }: { privacy: boolean }) {
+  return (
+    <div className="slim">
+      <Intro
+        tag="Matchlock · Test network only"
+        title={privacy ? "Privacy notice" : "Terms of use"}
+        body={
+          privacy
+            ? "What stays on your device, what others can see and how to clear your local data."
+            : "Use Matchlock for practice and testing only. Never send real money."
+        }
+      />
+      <section className="card">
+        {privacy ? (
+          <>
+            <h2>On this device</h2>
+            <p>
+              Sample gifts, campaign bookmarks, local names and pending
+              transaction reminders can remain in this browser. The sample hides
+              numbers visually. Anyone using this browser can reveal them.
+              Campaign drafts include wallet addresses and times and use this
+              tab’s session storage.
+            </p>
+            <p>
+              Use Clear draft, Reset example or Remove to manage these records.
+              To remove all local records, clear this site’s browser data. Save
+              campaign links and check pending transactions first. Clearing
+              local data cannot undo payments or remove public records.
+            </p>
+            <h2>On the network</h2>
+            <p>
+              Opening a campaign link requests public records from PublicNode,
+              even without a wallet. The service can see your network address
+              and which campaign you request. The site host, wallet provider and
+              Zama privacy services may process connection or request details
+              when you use them.
+            </p>
+            <p>
+              Wallet addresses, the donor list, transaction timing and public
+              token conversions are visible. The campaign encrypts gift amounts.
+              Donors can read their own receipts. The sponsor can read their
+              deposit and refund. The beneficiary can read their payout. Small
+              groups and visible conversions may still reveal individual
+              amounts.
+            </p>
+            <h2>When sharing</h2>
+            <p>
+              Viewing results appear on screen temporarily. Keep them out of
+              screenshots. Walkthrough notes stay on the page unless you copy or
+              share them. GitHub issues are public.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>Before connecting</h2>
+            <p>
+              This experimental app supports fictional examples and BNB Smart
+              Chain testnet tokens only. It has not received an independent
+              security audit. Use a separate test wallet and keep recovery
+              phrases and private keys to yourself.
+            </p>
+            <h2>Before signing</h2>
+            <p>
+              Verify the recipient and campaign with the organiser. Addresses
+              and deadlines become public and cannot be edited. Matching depends
+              on what the sponsor deposits and can be zero. Gifts are final.
+              Always use the campaign controls. Tokens sent directly to the
+              campaign address may be lost.
+            </p>
+            <h2>When checking payments</h2>
+            <p>
+              Calculating payments does not send tokens. Confirm the remaining
+              balance and receipt before retrying a payment. Network services
+              can be delayed or unavailable. Matchlock cannot recover keys or
+              redirect payments to another wallet.
+            </p>
+            <a href="#privacy">Read the privacy notice</a>
+          </>
+        )}
+        <h2>Need help?</h2>
+        <p>
+          Describe the step, browser and error message. Leave out personal data,
+          wallet secrets and private amounts.
+        </p>
+        <LinkOut href="https://github.com/Tajudeeen/matchlock/issues/new">
+          Report a problem publicly on GitHub
+        </LinkOut>
+      </section>
+    </div>
   );
 }
 function MatchPreview() {
@@ -289,9 +408,9 @@ function Home() {
             <em>Get matched.</em>
           </h1>
           <p>
-            A sponsor adds one token for each token donated until their fund
-            runs out. The campaign receives both amounts. Matchlock hides gift
-            amounts on the test network. Wallet addresses stay public.
+            Run a matching campaign without publishing how much each donor
+            gives. Matchlock calculates the recipient’s payout and the sponsor’s
+            refund. Wallet addresses stay public.
           </p>
           <div className="actions">
             <a href="#round" className="btn">
@@ -302,7 +421,8 @@ function Home() {
             </a>
           </div>
           <small>
-            Sample uses fictional funds. Launch app uses a test wallet.
+            Try the sample with fictional funds. Preview a test campaign without
+            a wallet.
           </small>
         </div>
       </section>
@@ -363,9 +483,11 @@ function Home() {
       <div className="band row">
         <div>
           <div className="eyebrow">Field notes</div>
-          <h2>How much does a sponsor owe?</h2>
+          <h2>Why matching gets complicated</h2>
           <p>
-            Read the reports behind Matchlock and the limits of our approach.
+            Funding the Commons reported that donations and matching funds got
+            mixed up. Matchlock keeps them separate for one sponsor and one
+            recipient. Only funds deposited through the campaign count.
           </p>
         </div>
         <a className="btn ghost" href="#evidence">
@@ -572,8 +694,28 @@ function Feedback() {
   );
 }
 
+function useSampleStatus(r: Round) {
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    if (r.closed) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function check() {
+      clearTimeout(timer);
+      const remaining = r.deadline - Date.now();
+      if (remaining <= 0) refresh((n) => n + 1);
+      else timer = setTimeout(check, Math.min(remaining, 2147483647));
+    }
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [r.deadline, r.closed]);
+  return sampleStatus(r);
+}
 function Workspace({
-  r,
+  r: source,
   save,
   trial = false,
 }: {
@@ -586,11 +728,20 @@ function Workspace({
     [err, setError] = useState(""),
     [show, toggle] = useState(false),
     [message, setMessage] = useState("");
-  const a = amounts(r),
-    close = () => setModal("");
+  const { closed, settled, totals: a } = useSampleStatus(source);
+  const r = { ...source, closed };
+  const close = () => setModal("");
+  useEffect(() => {
+    if (closed && !source.closed) {
+      setModal("");
+      setError("");
+      setMessage("");
+    }
+  }, [closed, source.closed]);
   const act = (action: Action, msg: string) => {
     try {
       save(update(r, action));
+      setError("");
       setMessage(msg);
       close();
       toggle(false);
@@ -618,7 +769,7 @@ function Workspace({
       <ol className="pathSteps" aria-label="Round progress">
         {["Give", "Close", "Pay"].map((label, i) => {
           const stage = r.closed
-            ? r.paid && r.returned
+            ? settled
               ? 3
               : 2
             : r.gifts.some((g) => g.name === "You")
@@ -637,12 +788,16 @@ function Workspace({
         })}
       </ol>
       <div className="trialStep" role="status">
-        {r.paid && r.returned && <strong>Round settled</strong>}
+        {settled && <strong>Round settled</strong>}
         <span>
           {r.closed
-            ? r.paid && r.returned
+            ? settled
               ? "Check how much the recipient received and how much the sponsor got back."
-              : "Check both amounts, then complete each step once."
+              : a.payout === 0n
+                ? "No gifts came in. Return the full budget to the sponsor."
+                : a.refund === 0n
+                  ? "Pay the beneficiary. The entire matching budget was used."
+                  : "Check both amounts, then complete each payment once."
             : r.gifts.some((g) => g.name === "You")
               ? "Close the sample round to calculate the match."
               : "Enter a practice gift below. You’ll play every role, from donor to organiser."}
@@ -654,11 +809,7 @@ function Workspace({
             <div className="row">
               <h2>Campaign details</h2>
               <span className="pill">
-                {r.closed
-                  ? r.paid && r.returned
-                    ? "Settled"
-                    : "Closed"
-                  : "Open"}
+                {r.closed ? (settled ? "Settled" : "Closed") : "Open"}
               </span>
             </div>
             {Object.entries({
@@ -666,7 +817,7 @@ function Workspace({
               "Beneficiary · receives funds": r.beneficiary,
               "Match rate": "1 : 1",
               "Sponsor’s budget": fmt(a.reserve) + " units",
-              Deadline: new Date(r.deadline).toLocaleDateString(),
+              Deadline: new Date(r.deadline).toLocaleString(),
             }).map(([k, v]) => (
               <div key={k} className="line">
                 <span>{k}</span>
@@ -791,36 +942,47 @@ function Workspace({
                     <strong>{fmt(v)}</strong>
                   </div>
                 ))}
-                <button
-                  className="wide"
-                  disabled={r.paid}
-                  onClick={() =>
-                    act(
-                      { kind: "paid" },
-                      "The recipient received the practice payment.",
-                    )
-                  }
-                >
-                  {r.paid
-                    ? "Payout settled ✓"
-                    : "Pay beneficiary · " + fmt(a.payout)}
-                </button>
-                <button
-                  className="wide ghost"
-                  disabled={r.returned}
-                  onClick={() =>
-                    act(
-                      { kind: "returned" },
-                      "You finished the practice refund.",
-                    )
-                  }
-                >
-                  {r.returned
-                    ? "Refund settled ✓"
-                    : a.refund === 0n
-                      ? "Confirm no refund due"
+                {a.payout === 0n ? (
+                  <p className="note">
+                    No donations were received. No payment is due to the
+                    beneficiary.
+                  </p>
+                ) : (
+                  <button
+                    className="wide"
+                    disabled={r.paid}
+                    onClick={() =>
+                      act(
+                        { kind: "paid" },
+                        "The recipient received the practice payment.",
+                      )
+                    }
+                  >
+                    {r.paid
+                      ? "Payout settled ✓"
+                      : "Pay beneficiary · " + fmt(a.payout)}
+                  </button>
+                )}
+                {a.refund === 0n ? (
+                  <p className="note">
+                    No refund due. All matching funds were used.
+                  </p>
+                ) : (
+                  <button
+                    className="wide ghost"
+                    disabled={r.returned}
+                    onClick={() =>
+                      act(
+                        { kind: "returned" },
+                        "You finished the practice refund.",
+                      )
+                    }
+                  >
+                    {r.returned
+                      ? "Refund settled ✓"
                       : "Return unused · " + fmt(a.refund)}
-                </button>
+                  </button>
+                )}
               </>
             )}
             {err && <p role="alert">{err}</p>}
@@ -834,13 +996,13 @@ function Workspace({
       </div>
       {trial ? (
         <Feedback />
-      ) : r.paid && r.returned ? (
+      ) : settled ? (
         <div className="trialStep">
           <a href="#evidence">Inspect the testnet transactions →</a>
           <a href="#trial">Test a campaign above its cap →</a>
         </div>
       ) : null}
-      {modal && (
+      {modal && (!closed || modal === "reset") && (
         <Dialog
           close={close}
           title={
@@ -873,7 +1035,7 @@ function Workspace({
               else if (modal === "close")
                 act(
                   { kind: "close" },
-                  "Donations closed. Check the amounts below and finish both steps.",
+                  "Donations closed. Complete only the payments shown below.",
                 );
               else {
                 save(sample());
@@ -897,7 +1059,7 @@ function Workspace({
   );
 }
 function Verify({ r }: { r: Round }) {
-  const a = amounts(r);
+  const { closed, totals: a } = useSampleStatus(r);
   return (
     <>
       <Intro
@@ -909,7 +1071,7 @@ function Verify({ r }: { r: Round }) {
       <div className="layout">
         <div className="card">
           <h2>{r.name}</h2>
-          <p>{r.closed ? "Final" : "Projected"} sample statement</p>
+          <p>{closed ? "Final" : "Projected"} sample statement</p>
           {Object.entries({
             "Actual gifts in example": fmt(a.gifts),
             "Sponsor’s budget": fmt(a.reserve),
@@ -965,6 +1127,12 @@ function Evidence() {
       <article className="card">
         <div className="eyebrow">Round 1 · Money left over</div>
         <h2>A payout and a sponsor refund</h2>
+        <a
+          className="previewLink"
+          href="#testnet/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195"
+        >
+          Preview campaign without a wallet →
+        </a>
         <LinkOut href="https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1">
           See the campaign on BscScan
         </LinkOut>
@@ -1035,6 +1203,12 @@ function Evidence() {
           no refund was due. The five public records show which transactions
           succeeded. Amounts were checked privately in the wallet.
         </p>
+        <a
+          className="previewLink"
+          href="#testnet/0x297db70a45b6db2e3258ad1373f5493bcd8afdacafb1bccde1bbd547af3f85d1"
+        >
+          Preview campaign without a wallet →
+        </a>
         <LinkOut href="https://testnet.bscscan.com/address/0x90d801c49d1d042c135a4e72d788ad4334f438ad">
           See the second campaign on BscScan
         </LinkOut>
@@ -1081,6 +1255,12 @@ function Evidence() {
           on both claims. Public records show which transactions succeeded.
           Amounts were checked privately.
         </p>
+        <a
+          className="previewLink"
+          href="#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8"
+        >
+          Preview campaign without a wallet →
+        </a>
         <LinkOut href="https://testnet.bscscan.com/address/0xdbcdc58c221bf40e343690d406ee040fdb1e7787">
           See the third campaign on BscScan
         </LinkOut>

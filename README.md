@@ -92,6 +92,8 @@ Run npm run check for read-only metadata and constructor simulation. BSC_RPC can
 
 ### Get test tokens
 
+[Preview a completed campaign without a wallet](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8). Check both addresses with the organiser. A sponsor deposit attempt can credit zero tokens. Calculated payouts can still be unclaimed. The preview uses PublicNode, which receives the public campaign query and network metadata. [Privacy](https://matchlock-esde.onrender.com/#privacy) · [Test terms](https://matchlock-esde.onrender.com/#terms)
+
 Open the full web app at `/#testnet` with an injected EVM wallet. Use separate disposable accounts on BSC testnet (chain 97). The offline walkthrough has no wallet access.
 
 1. Open **Get test tokens**. Request tBNB from the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet) for each signing account. Return and click **Refresh state**. The beneficiary only needs gas.
@@ -218,7 +220,7 @@ The [20 vault receipts](evidence/gas.csv) cost 0.0012902109 tBNB in total. Setup
 
 ## Evidence and limits
 
-Run `npm test` for the current 21 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clear draft, simulated wallet switching and explicit sponsor confirmation. The older evidence files below record the earlier release.
+Run `npm test` for the current 22 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clear draft, simulated wallet switching and explicit sponsor confirmation. The older evidence files below record the earlier release.
 
 - evidence/tests.log records 19 local Hardhat mock-FHE cases and 17 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.

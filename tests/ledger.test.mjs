@@ -44,3 +44,18 @@ test("saved samples validate shape, amounts, dates and settlement flags", () => 
     isSavedRound(update(update(sample(), { kind: "close" }), { kind: "paid" })),
   );
 });
+test("expired samples close on the deadline and skip empty payment legs", async () => {
+  const { sampleStatus } = await import("../src/domain.ts");
+  const r = { ...sample(), gifts: [] };
+  assert.equal(sampleStatus(r, r.deadline - 1).closed, false);
+  assert.equal(sampleStatus(r, r.deadline).closed, true);
+  const closed = update(r, { kind: "close" });
+  assert.throws(() => update(closed, { kind: "paid" }), /No payment/);
+  assert.equal(
+    sampleStatus(update(closed, { kind: "returned" })).settled,
+    true,
+  );
+  const full = { ...sample(), reserve: "200", closed: true };
+  assert.throws(() => update(full, { kind: "returned" }), /No payment/);
+  assert.equal(sampleStatus(update(full, { kind: "paid" })).settled, true);
+});

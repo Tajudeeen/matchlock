@@ -52,6 +52,13 @@ export function sample(): Round {
     deadline: Date.now() + 7 * 86400000,
   };
 }
+export function sampleStatus(r: Round, now = Date.now()) {
+  const totals = amounts(r);
+  const closed = r.closed || now >= r.deadline;
+  const payoutDone = r.paid || totals.payout === 0n;
+  const refundDone = r.returned || totals.refund === 0n;
+  return { closed, settled: closed && payoutDone && refundDone, totals };
+}
 export type Action =
   { kind: "gift"; value: string } | { kind: "close" | "paid" | "returned" };
 export function update(r: Round, a: Action): Round {
@@ -62,6 +69,9 @@ export function update(r: Round, a: Action): Round {
   }
   if (a.kind === "close") return { ...r, closed: true };
   if (!r.closed) throw Error("Close the round first.");
+  const { payout, refund } = amounts(r);
+  if ((a.kind === "paid" ? payout : refund) === 0n)
+    throw Error("No payment is due.");
   if (r[a.kind]) throw Error("Already settled.");
   return { ...r, [a.kind]: true };
 }

@@ -1,5 +1,5 @@
 import { ArrowUpRight, LockKeyhole, X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useId, type ReactNode } from "react";
 export const go = (path: string) => {
   location.hash = path;
 };
@@ -31,15 +31,28 @@ export function Dialog({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  const titleId = useId();
+  useLayoutEffect(() => {
+    const previous = document.activeElement;
     const el = ref.current!;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
+    };
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
       <div className="row">
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button className="icon" aria-label="Close" onClick={close}>
           <X />
         </button>

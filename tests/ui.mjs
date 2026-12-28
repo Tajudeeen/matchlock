@@ -96,6 +96,14 @@ try {
     await see("above zero");
     await page.getByLabel("Gift amount").fill("150");
     await click("Review gift");
+    await page.getByRole("dialog", { name: "Confirm sample gift" }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("button:focus");
+    assert.match(
+      await page.evaluate(() => document.activeElement.innerText),
+      /Review gift/,
+    );
+    await click("Review gift");
     await click("Confirm gift");
     await see("Sample receipt");
     await click("Close sample round");
@@ -132,7 +140,7 @@ try {
     await click("Close and calculate");
     await see("Gifts exceeded the sponsor’s budget");
     await click("Pay beneficiary · 1,200");
-    await click("Confirm no refund due");
+    await see("No refund due");
     await see("Round settled");
     await fits();
     await page.getByLabel("Your notes").fill("private trial note");
@@ -144,6 +152,27 @@ try {
     );
     await page.evaluate(() => (location.hash = "round"));
     await see("School books");
+    await page.evaluate(() => {
+      const key = "ml-example-v1";
+      const round = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(
+        key,
+        JSON.stringify({ ...round, deadline: Date.now() - 1000 }),
+      );
+    });
+    await page.reload();
+    await see("No donations were received");
+    assert.equal(await page.getByLabel("Gift amount").count(), 0);
+    assert.equal(await page.getByText("Pay beneficiary · 0").count(), 0);
+    await click("Return unused · 20");
+    await see("Round settled");
+    await page.locator('footer a[href="#privacy"]').click();
+    await page.getByRole("heading", { name: "Privacy notice" }).waitFor();
+    await fits();
+    await page.locator('footer a[href="#terms"]').click();
+    await page.getByRole("heading", { name: "Terms of use" }).waitFor();
+    await page.waitForFunction(() => document.title.startsWith("Terms of use"));
+    await fits();
     await page.locator('header a[href="#testnet"]').click();
     await page.waitForURL(/#testnet$/);
     await page
@@ -182,13 +211,34 @@ try {
       assert.equal(await recipient.inputValue(), "");
       assert.equal(await page.getByLabel("Funding window").inputValue(), "15");
       const deployment = page.getByLabel("Paste campaign link");
+      await page
+        .getByRole("button", { name: "Open a campaign", exact: true })
+        .click();
+      assert.ok(
+        await deployment.evaluate((el) => document.activeElement === el),
+      );
       await deployment.fill("bad link");
       await click("Open campaign →");
       assert.ok(await deployment.evaluate((el) => !el.validity.valid));
+      await page.route("https://bsc-testnet-rpc.publicnode.com/**", (route) =>
+        route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: route.request().postDataJSON().id,
+            result:
+              route.request().postDataJSON().method === "eth_chainId"
+                ? "0x61"
+                : null,
+          }),
+        }),
+      );
       const id = "0x" + "a".repeat(64);
       await deployment.fill(page.url() + "/" + id);
       await click("Open campaign →");
       await see("Campaign workspace");
+      await see("This link could not be verified");
+      await fits();
       assert.equal(await page.getByText("Launch app").count(), 0);
       await click("All campaigns");
       await see("Campaign dashboard");

@@ -271,7 +271,7 @@ dialog {
 }
 .num {
   font-size: 15px;
-  color: #758d81;
+  color: #526e60;
   font-variant-numeric: tabular-nums;
 }
 .cards h3,
@@ -1326,12 +1326,6 @@ dialog:has(#confirm-recipient) {
   .dashGrid .card {
     width: 100%;
   }
-  .dashGrid .openCampaign {
-    order: 1;
-  }
-  .dashGrid .campaignDraft {
-    order: 2;
-  }
 }
 .schedule,
 .draftNotice,
@@ -1412,4 +1406,71 @@ dialog:has(#confirm-recipient) {
   font-weight: 400;
   line-height: 1.45;
   margin-top: 4px;
+}
+
+.dashboardChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dashboardChoices button {
+  flex: 1 1 145px;
+  justify-content: center;
+}
+.publicCampaign .row {
+  flex-wrap: wrap;
+}
+.publicCampaign dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+.publicCampaign dt {
+  font-weight: 700;
+}
+.publicCampaign dd {
+  margin: 3px 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.publicCampaign [role="status"] {
+  color: var(--green);
+  margin: 12px 0;
+}
+.publicCampaign small {
+  display: block;
+  margin-bottom: 10px;
+}
+.backCampaigns {
+  margin: 0 0 14px;
+}
+.dashboard input,
+#wallet-panel button {
+  scroll-margin-block: 140px;
+}
+@media (max-width: 830px) {
+  .dashboard .vista {
+    padding: 18px;
+    margin: 16px 0;
+  }
+  .dashboardChoices button {
+    font-size: 14px;
+    padding: 10px 8px;
+  }
+  .dashboard .plainGuide {
+    margin: 12px 0;
+  }
+}
+.supportLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-bottom: 20px;
+}
+.supportLinks a {
+  color: #edf9db;
+}
+.previewLink {
+  display: flex;
+  margin: 14px 0;
 }

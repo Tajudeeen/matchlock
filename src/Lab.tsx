@@ -1,3 +1,4 @@
+import { PublicCampaign, checkedCampaign, phaseLabel } from "./PublicCampaign";
 import { Guide } from "./Guide";
 import { readHistory, reconcile } from "./settlement";
 import { useDraft } from "./useDraft";
@@ -6,7 +7,6 @@ import {
   BrowserProvider,
   Contract,
   ContractFactory,
-  getAddress,
   formatEther,
   ZeroHash,
   type ContractTransactionResponse,
@@ -340,27 +340,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       gas: await provider.getBalance(signer.address),
     };
     if (hash) {
-      if (!/^0x[a-fA-F0-9]{64}$/.test(hash))
-        throw Error(
-          "This campaign ID is invalid. Ask the sponsor for the original link.",
-        );
-      const [deploy, receipt] = await Promise.all([
-        provider.getTransaction(hash),
-        provider.getTransactionReceipt(hash),
-      ]);
-      if (
-        !deploy ||
-        deploy.to ||
-        !receipt?.contractAddress ||
-        receipt.status !== 1 ||
-        !deploy.data.startsWith(vault.bytecode)
-      )
-        throw Error(
-          "We cannot verify that this campaign uses Matchlock’s rules. Do not sign. Ask the sponsor for the original link.",
-        );
-      const round = new Contract(receipt.contractAddress, vault.abi, signer);
-      if (getAddress(await round.asset()) !== token)
-        throw Error("This campaign uses a different token. Do not send funds.");
+      const { round, receipt } = await checkedCampaign(provider, hash, signer);
       const [a, b, start, end, eligible, n, frozen, time] = await Promise.all([
         round.sponsor(),
         round.beneficiary(),
@@ -787,14 +767,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         <h1>
           {hash
             ? s?.phase
-              ? ((
-                  {
-                    Funding: "Sponsor funding",
-                    Open: "Donations open",
-                    "Ready to close": "Donations closed",
-                    Finalized: "Payments calculated",
-                  } as Record<string, string>
-                )[s.phase] ?? s.phase)
+              ? (phaseLabel[s.phase] ?? s.phase)
               : "Campaign workspace"
             : "Campaign dashboard"}
         </h1>
@@ -802,14 +775,87 @@ export default function Lab({ address: hash }: { address?: string }) {
           {hash
             ? s
               ? "Check your role below. Only sign actions you understand. All amounts use test tokens."
-              : "Connect the wallet you used for this campaign. We’ll show what you can do. Connecting does not send tokens."
-            : "Paying the match? Start a campaign. Donating or receiving funds? Paste the campaign link from the sponsor."}
+              : "Review the public details first. Connect your wallet below to check your role or view your own receipts."
+            : "Open a shared link or set up your own matching campaign. You can start without a wallet."}
         </p>
         <a href="#round">Try without a wallet →</a>
       </div>
+      {!hash && (
+        <div className="dashboardChoices">
+          <button
+            className="ghost"
+            onClick={() =>
+              document
+                .querySelector<HTMLInputElement>(".openCampaign input")
+                ?.focus()
+            }
+          >
+            Open a campaign
+          </button>
+          <button
+            onClick={() =>
+              document
+                .querySelector<HTMLInputElement>(".campaignDraft input")
+                ?.focus()
+            }
+          >
+            Start a campaign
+          </button>
+        </div>
+      )}
+      {hash && (
+        <a className="backCampaigns" href="#testnet">
+          All campaigns
+        </a>
+      )}
+      {hash && !s && <PublicCampaign hash={hash} />}
       <Guide testnet />
       <div className={hash ? undefined : "dashGrid"}>
-        <section className="card walletPanel">
+        {!hash && (
+          <section className="card openCampaign" id="open-campaign">
+            <h2>Open a campaign</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const field = e.currentTarget.elements.namedItem(
+                  "deployment",
+                ) as HTMLInputElement;
+                const value = field.value.trim();
+                const id = value.replace(
+                  /^(?:https?:\/\/[^#\s]+)?#testnet\//,
+                  "",
+                );
+                if (!isHash(id)) {
+                  field.setCustomValidity(
+                    "Paste the complete Matchlock campaign link. A wallet address cannot open a campaign.",
+                  );
+                  field.reportValidity();
+                  return;
+                }
+                location.hash = "testnet/" + id;
+              }}
+            >
+              <label>
+                Paste campaign link
+                <input
+                  name="deployment"
+                  required
+                  placeholder="https://…/#testnet/0x…"
+                  onChange={(e) => e.target.setCustomValidity("")}
+                />
+              </label>
+              <small>
+                You can also paste the 0x ID from the transaction that created
+                the campaign.
+              </small>
+              <button className="ghost">Open campaign →</button>
+            </form>
+            <a href="#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8">
+              Preview a completed campaign →
+            </a>
+          </section>
+        )}
+        <section className="card walletPanel" id="wallet-panel">
           <div className="row">
             <h2 className="minorTitle">Wallet</h2>
             <button
@@ -928,11 +974,8 @@ export default function Lab({ address: hash }: { address?: string }) {
           {syncWarning && <p role="status">{syncWarning}</p>}
           {error && <p role="alert">{error}</p>}
           {tx && !pending && txlink(tx)}
-          {hash && isHash(hash) && (
-            <p>
-              Campaign creation · {txlink(hash)} ·{" "}
-              <a href="#testnet">All campaigns</a>
-            </p>
+          {s && hash && isHash(hash) && (
+            <p>Campaign creation · {txlink(hash)}</p>
           )}
           {latest && isHash(latest) && !hash && (
             <p>
@@ -976,7 +1019,7 @@ export default function Lab({ address: hash }: { address?: string }) {
               />
               {hash && r && (
                 <>
-                  <h2>{s.phase}</h2>
+                  <h2>{phaseLabel[s.phase!] ?? s.phase}</h2>
                   {(s.phase === "Funding" || s.phase === "Open") && (
                     <Countdown
                       target={s.phase === "Funding" ? s.start! : s.end!}
@@ -1379,52 +1422,24 @@ export default function Lab({ address: hash }: { address?: string }) {
                 <Schedule delay={delay} duration={duration} />
                 {s && draftError && <p role="alert">{draftError}</p>}
                 {!s && (
-                  <p>Connect your sponsor wallet to review this campaign.</p>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() =>
+                      document
+                        .querySelector<HTMLButtonElement>(
+                          "#wallet-panel button",
+                        )
+                        ?.focus()
+                    }
+                  >
+                    Go to wallet to connect as sponsor ↑
+                  </button>
                 )}
                 <button className="wide" disabled={!s || !!pending || !!busy}>
                   Review campaign
                 </button>
               </form>
-            </section>
-            <section className="card openCampaign">
-              <h2>Open a campaign</h2>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const field = e.currentTarget.elements.namedItem(
-                    "deployment",
-                  ) as HTMLInputElement;
-                  const value = field.value.trim();
-                  const id = value.replace(
-                    /^(?:https?:\/\/[^#\s]+)?#testnet\//,
-                    "",
-                  );
-                  if (!isHash(id)) {
-                    field.setCustomValidity(
-                      "Paste the complete Matchlock campaign link. A wallet address cannot open a campaign.",
-                    );
-                    field.reportValidity();
-                    return;
-                  }
-                  location.hash = "testnet/" + id;
-                }}
-              >
-                <label>
-                  Paste campaign link
-                  <input
-                    name="deployment"
-                    required
-                    placeholder="https://…/#testnet/0x…"
-                    onChange={(e) => e.target.setCustomValidity("")}
-                  />
-                </label>
-                <small>
-                  You can also paste the 0x ID from the transaction that created
-                  the campaign.
-                </small>
-                <button className="ghost">Open campaign →</button>
-              </form>
-              <a href="#evidence">Inspect a completed round →</a>
             </section>
           </>
         )}
