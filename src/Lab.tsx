@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { readHistory, reconcile } from "./settlement";
+import { useDraft } from "./useDraft";
+import { useEffect, useState, useRef } from "react";
 import {
   BrowserProvider,
   Contract,
@@ -27,7 +29,9 @@ type Session = {
   provider: BrowserProvider;
   asset: Contract;
   round?: Contract;
+  deployed?: number;
   owner?: string;
+  sponsorAttempts?: bigint;
   to?: string;
   start?: number;
   end?: number;
@@ -54,6 +58,68 @@ import { Countdown, RoundShelf } from "./RoundTools";
 const txlink = (hash: string) => (
   <LinkOut href={etherscan + "tx/" + hash}>View transaction</LinkOut>
 );
+function Address({ value }: { value: string }) {
+  const [full, toggle] = useState(false);
+  const [copied, copy] = useState(false);
+  return (
+    <span className="address">
+      <button
+        type="button"
+        className="link"
+        aria-expanded={full}
+        onClick={() => toggle(!full)}
+      >
+        {full ? value : value.slice(0, 8) + "…" + value.slice(-6)}
+      </button>{" "}
+      <button
+        type="button"
+        className="link"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            copy(true);
+            setTimeout(() => copy(false), 1800);
+          } catch {
+            toggle(true);
+          }
+        }}
+      >
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </span>
+  );
+}
+function Schedule({ delay, duration }: { delay: string; duration: string }) {
+  const [clock, tick] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  const a = Number(delay),
+    b = Number(duration);
+  if (
+    !Number.isInteger(a) ||
+    a < 2 ||
+    a > 1440 ||
+    !Number.isInteger(b) ||
+    b < 1 ||
+    b > 43200
+  )
+    return null;
+  const date = (minutes: number) =>
+    new Date(clock + minutes * 60000).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  return (
+    <div className="schedule">
+      <strong>Estimated local times</strong>
+      <div>Opens {date(a)}</div>
+      <div>Closes {date(a + b)}</div>
+      <small>Final times use the chain clock when you deploy.</small>
+    </div>
+  );
+}
 export default function Lab({ address: hash }: { address?: string }) {
   const [repeat, repeatAddress] = useState("");
   const [draftError, setDraftError] = useState("");
@@ -64,24 +130,32 @@ export default function Lab({ address: hash }: { address?: string }) {
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [amount, setAmount] = useState(""),
-    [result, reveal] = useState(""),
+    [result, reveal] = useState<React.ReactNode>(""),
     [tx, setTx] = useState(""),
     [confirm, review] = useState(""),
     [missing, setMissing] = useState(""),
     [pending, setPending] = useState("");
-  const [to, setTo] = useState(""),
-    [list, setList] = useState(""),
-    [delay, setDelay] = useState("15"),
-    [duration, setDuration] = useState("30"),
-    [index, setIndex] = useState("");
+  const draft = useDraft();
+  const { to, list, delay, duration } = draft;
+  const [index, setIndex] = useState("");
+  const [accepted, accept] = useState(false);
+  const active = useRef(false);
   const s = session,
     r = s?.round,
     owner = s?.owner === s?.account,
     recipient = s?.account === s?.to;
   useEffect(() => {
     if (!result) return;
-    const timer = setTimeout(() => reveal(""), 30000);
-    return () => clearTimeout(timer);
+    const hide = () => reveal("");
+    const timer = setTimeout(hide, 30000);
+    const onVisibility = () => {
+      if (document.hidden) hide();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [result]);
   const pendingKey = s ? pendingFor(s.account) : "";
   const role = owner
@@ -91,12 +165,13 @@ export default function Lab({ address: hash }: { address?: string }) {
       : s?.eligible
         ? "Eligible donor"
         : "Observer";
-  const latest =
-    s &&
-    (localStorage.getItem(recentKey + ":" + s.account) ||
-      localStorage.getItem(recentKey));
+  const latest = s && localStorage.getItem(recentKey + ":" + s.account);
   useEffect(() => {
-    const clear = () => location.reload();
+    // The first connection can itself trigger both events. Verify the resulting
+    // signer before attaching the session. Drop all private state on later changes.
+    const clear = () => {
+      if (active.current) location.reload();
+    };
     eth()?.on?.("accountsChanged", clear);
     eth()?.on?.("chainChanged", clear);
     return () => {
@@ -130,19 +205,22 @@ export default function Lab({ address: hash }: { address?: string }) {
       if (document.visibilityState === "visible") {
         try {
           await verifyAccount(eth(), s!.account);
-          const [time, frozen, authorized, n] = await Promise.all([
-            now(s!.provider),
-            r!.finalized(),
-            s!.asset.isOperator(s!.account, r!.target),
-            r!.next(s!.account),
-          ]);
+          const [time, frozen, authorized, n, sponsorAttempts] =
+            await Promise.all([
+              now(s!.provider),
+              r!.finalized(),
+              s!.asset.isOperator(s!.account, r!.target),
+              r!.next(s!.account),
+              r!.next(s!.owner),
+            ]);
           if (cancelled) return;
           const phase = campaignPhase(Number(time), s!.start!, s!.end!, frozen);
           warn("");
           if (
             phase !== s!.phase ||
             authorized !== s!.authorized ||
-            n !== s!.n
+            n !== s!.n ||
+            sponsorAttempts !== s!.sponsorAttempts
           ) {
             setSession((prev) =>
               prev === s
@@ -150,6 +228,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                     ...s!,
                     phase,
                     authorized,
+                    sponsorAttempts,
                     n,
                     clock: Number(time) * 1000 - Date.now(),
                   }
@@ -220,6 +299,13 @@ export default function Lab({ address: hash }: { address?: string }) {
     }
   }
   async function connect() {
+    try {
+      localStorage.getItem("ml-pending");
+    } catch {
+      throw Error(
+        "Enable site storage for pending transaction recovery before connecting.",
+      );
+    }
     setHealth("");
     if (!eth())
       throw Error(
@@ -280,7 +366,9 @@ export default function Lab({ address: hash }: { address?: string }) {
       ]);
       Object.assign(next, {
         round,
+        deployed: receipt.blockNumber,
         owner: a,
+        sponsorAttempts: await round.next(a),
         to: b,
         start: Number(start),
         end: Number(end),
@@ -294,6 +382,8 @@ export default function Lab({ address: hash }: { address?: string }) {
     }
     warn("");
     setDraftError("");
+    await verifyAccount(eth(), next.account);
+    active.current = true;
     setSession(next);
     setPending(
       localStorage.getItem(pendingFor(next.account)) ||
@@ -357,7 +447,12 @@ export default function Lab({ address: hash }: { address?: string }) {
     clearPending(key);
     setTx(confirmed);
     if (key.startsWith("new:")) {
-      localStorage.setItem(recentKey + ":" + s!.account, confirmed);
+      try {
+        localStorage.setItem(recentKey + ":" + s!.account, confirmed);
+      } catch {
+        /* The deployment URL is still usable. */
+      }
+      if (!hash && !pending) draft.clearIfUnchanged();
       location.hash = "testnet/" + confirmed;
       return;
     }
@@ -365,6 +460,7 @@ export default function Lab({ address: hash }: { address?: string }) {
     try {
       await connect();
     } catch {
+      active.current = false;
       setSession(undefined);
       setError(
         "Transaction confirmed, but refresh failed. Do not resend. Reconnect to check the receipt.",
@@ -410,7 +506,7 @@ export default function Lab({ address: hash }: { address?: string }) {
     if (localStorage.getItem(pendingKey))
       throw Error("Another transaction is pending. Refresh state first.");
     if (kind === "Deploy") {
-      if (!confirmsRecipient(to, repeat))
+      if (!accepted || !confirmsRecipient(to, repeat))
         throw Error("Confirm the full beneficiary address before deploying.");
       await checkServices(s);
       await verifyAccount(eth(), s.account);
@@ -439,6 +535,14 @@ export default function Lab({ address: hash }: { address?: string }) {
       return track(deployed.deploymentTransaction()!, true);
     }
     if (!r) throw Error("Missing vault");
+    if (
+      kind === "Authorize" &&
+      (time >= (owner ? s.start! : s.end!) ||
+        (!owner && (time < s.start! || !s.eligible)))
+    )
+      throw Error(
+        "This deposit window is not active. Refresh the campaign before approving.",
+      );
     if (kind === "Authorize" || kind === "Revoke")
       return track(
         await s.asset.setOperator(
@@ -481,6 +585,84 @@ export default function Lab({ address: hash }: { address?: string }) {
       await checkPermission();
       setBusy("Sign the encrypted deposit…");
       await track(await r.deposit(encryptedValues[0], inputProof, s.n));
+    } finally {
+      sdk.terminate();
+    }
+  }
+  async function historyReceipt() {
+    if (!s?.deployed || !r || (!owner && !recipient)) return;
+    await verifyAccount(eth(), s.account);
+    setBusy("Checking finalization and claim history…");
+    const history = await readHistory(
+      s.provider,
+      r,
+      s.account,
+      s.deployed,
+    ).catch(() => {
+      throw Error(
+        "Could not verify campaign history. Your RPC must support historical state and logs. A claim in the finalization block also prevents reconstruction. You can still check the remaining balance.",
+      );
+    });
+    await verifyAccount(eth(), s.account);
+    const address = r.target as `0x${string}`;
+    const handles = [...new Set([history.original, history.remaining])];
+    setBusy("Approve private receipt viewing in your wallet…");
+    const sdk = (await import("./privacy")).makeSDK(eth());
+    try {
+      await sdk.permits.grantPermit([address]);
+      const values = await sdk.decryption.decryptValues(
+        handles.map((encryptedValue) => ({
+          encryptedValue,
+          contractAddress: address,
+        })),
+      );
+      await verifyAccount(eth(), s.account);
+      const original = values[history.original],
+        remaining = values[history.remaining];
+      if (typeof original !== "bigint" || typeof remaining !== "bigint")
+        throw Error("Receipt could not be decrypted.");
+      const { paid, status } = reconcile(original, remaining);
+      if (!history.attempt && paid !== 0n)
+        throw Error("Could not confirm claim activity.");
+      reveal(
+        <section className="historyReceipt">
+          <h3>
+            {owner ? "Sponsor refund" : "Beneficiary payout"} · {status}
+          </h3>
+          <small>
+            Vault {address} · Block {history.block}
+          </small>
+          <div>
+            Originally due <b>{fmt(original)} cUSDCMock</b>
+          </div>
+          <div>
+            Paid to date <b>{fmt(paid)} cUSDCMock</b>
+          </div>
+          <div>
+            Remaining <b>{fmt(remaining)} cUSDCMock</b>
+          </div>
+          <LinkOut href={etherscan + "tx/" + history.frozen}>
+            Finalization transaction
+          </LinkOut>
+          {history.first && history.first !== history.attempt?.hash && (
+            <LinkOut href={etherscan + "tx/" + history.first}>
+              First claim attempt
+            </LinkOut>
+          )}
+          {history.attempt ? (
+            <LinkOut href={etherscan + "tx/" + history.attempt.hash}>
+              Latest claim attempt ·{" "}
+              {new Date(history.attempt.when * 1000).toLocaleString()}
+            </LinkOut>
+          ) : (
+            <span>No claim recorded</span>
+          )}
+          <small>
+            Paid to date is the difference between encrypted balances. A claim
+            attempt alone does not prove payment. Hides after 30 seconds.
+          </small>
+        </section>,
+      );
     } finally {
       sdk.terminate();
     }
@@ -563,7 +745,13 @@ export default function Lab({ address: hash }: { address?: string }) {
       <div className="intro vista">
         <Landscape />
         <div className="eyebrow">BSC testnet · Chain 97</div>
-        <h1>{hash ? "Campaign workspace" : "Campaign dashboard"}</h1>
+        <h1>
+          {hash
+            ? s?.phase
+              ? "Campaign · " + s.phase
+              : "Campaign workspace"
+            : "Campaign dashboard"}
+        </h1>
         <p>
           {hash
             ? "Connect your wallet to check your role and available actions."
@@ -673,6 +861,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                   clearPending(pending);
                   setMissing("");
                   setError("");
+                  active.current = false;
                   setSession(undefined);
                   setStatus(
                     "Reminder cleared. Reconnect and check the latest receipt before signing again.",
@@ -703,6 +892,17 @@ export default function Lab({ address: hash }: { address?: string }) {
           {s && (
             <>
               <small>Connected · {s.account}</small>
+              <ul className="readiness">
+                <li>BSC testnet connected</li>
+                <li>
+                  {s.gas > 0n ? "Test gas available" : "Get tBNB for gas"}
+                </li>
+                <li>
+                  {health.startsWith("Last check passed")
+                    ? "Service check passed"
+                    : "Check services before signing"}
+                </li>
+              </ul>
               <div className="line">
                 Test gas balance <b>{formatEther(s.gas)} tBNB</b>
               </div>
@@ -784,11 +984,11 @@ export default function Lab({ address: hash }: { address?: string }) {
                     </LinkOut>
                   </details>
                   <small>
-                    Vault · {String(r.target)}
+                    Vault · <Address value={String(r.target)} />
                     <br />
-                    Sponsor · {s.owner}
+                    Sponsor · <Address value={s.owner!} />
                     <br />
-                    Beneficiary · {s.to}
+                    Beneficiary · <Address value={s.to!} />
                     <br />
                     Opens {new Date(s.start! * 1000).toLocaleString()}
                     <br />
@@ -824,11 +1024,14 @@ export default function Lab({ address: hash }: { address?: string }) {
                       <p>
                         {!owner && (
                           <strong>
-                            Gifts are final. If the sponsor funded nothing, your
-                            gift gets no match.{" "}
+                            {s.sponsorAttempts === 0n
+                              ? "No sponsor deposit was recorded. This gift will receive no match."
+                              : "A sponsor deposit was attempted. Its value is private and could be zero."}{" "}
+                            Gifts are final.{" "}
                           </strong>
                         )}
-                        Spending permission lasts at most ten minutes.
+                        Spending permission lasts up to ten minutes. If it
+                        expires, refresh and renew before the window closes.
                       </p>
                       {s.authorized ? (
                         <Note>
@@ -937,24 +1140,42 @@ export default function Lab({ address: hash }: { address?: string }) {
                         : "Check remaining payout"}
                     </button>
                   )}
+                  {s.phase === "Finalized" && (owner || recipient) && (
+                    <button
+                      className="wide"
+                      disabled={!!busy}
+                      onClick={() => run(historyReceipt)}
+                    >
+                      View private settlement receipt
+                    </button>
+                  )}
                   {result && (
-                    <p className="liveResult">
+                    <div className="liveResult">
                       {result}{" "}
                       <button className="link" onClick={() => reveal("")}>
                         Hide
                       </button>
-                    </p>
+                    </div>
                   )}
                   {s.phase === "Finalized" && (
-                    <details className="claimPanel" key={tx}>
+                    <details
+                      open={owner || recipient}
+                      className="claimPanel"
+                      key={tx}
+                    >
                       <summary>Claim payout or return reserve</summary>
                       <p>
                         Each action sends any remaining funds to the address
                         fixed at deployment. Check your balance after
                         confirmation before trying again.
                       </p>
-                      {btn("Pay beneficiary")}
-                      {btn("Return reserve")}
+                      {recipient && btn("Pay beneficiary")}
+                      {owner && btn("Return reserve")}
+                      <details>
+                        <summary>Other settlement actions</summary>
+                        {!recipient && btn("Pay beneficiary")}
+                        {!owner && btn("Return reserve")}
+                      </details>
                     </details>
                   )}
                 </>
@@ -966,6 +1187,22 @@ export default function Lab({ address: hash }: { address?: string }) {
           <>
             <section className="card campaignDraft">
               <h2>Start a campaign</h2>
+              {draft.notice && (
+                <div className="draftNotice">
+                  <span role="status">{draft.notice}</span>
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={!!busy || !!pending}
+                    onClick={() => {
+                      draft.clear();
+                      setDraftError("");
+                    }}
+                  >
+                    Clear draft
+                  </button>
+                </div>
+              )}
               <p>
                 The connected wallet becomes the sponsor. Confirm the
                 beneficiary address before signing. Campaign terms are public
@@ -981,6 +1218,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                     terms(s.account, token, to, list);
                     setError("");
                     repeatAddress("");
+                    accept(false);
                     review("Deploy");
                   } catch (e) {
                     setDraftError((e as Error).message);
@@ -990,17 +1228,21 @@ export default function Lab({ address: hash }: { address?: string }) {
                 <label>
                   Beneficiary address
                   <input
+                    disabled={!!busy || !!pending}
+                    maxLength={100}
                     value={to}
                     required
-                    onChange={(e) => setTo(e.target.value)}
+                    onChange={(e) => draft.change("to", e.target.value)}
                   />
                 </label>
                 <label>
                   Approved donors · one address per line
                   <textarea
                     required
+                    disabled={!!busy || !!pending}
+                    maxLength={5000}
                     value={list}
-                    onChange={(e) => setList(e.target.value)}
+                    onChange={(e) => draft.change("list", e.target.value)}
                   />
                 </label>
                 <label>
@@ -1010,8 +1252,9 @@ export default function Lab({ address: hash }: { address?: string }) {
                     min={2}
                     max={1440}
                     required
+                    disabled={!!busy || !!pending}
                     value={delay}
-                    onChange={(e) => setDelay(e.target.value)}
+                    onChange={(e) => draft.change("delay", e.target.value)}
                   />
                 </label>
                 <label>
@@ -1021,10 +1264,12 @@ export default function Lab({ address: hash }: { address?: string }) {
                     min={1}
                     max={43200}
                     required
+                    disabled={!!busy || !!pending}
                     value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
+                    onChange={(e) => draft.change("duration", e.target.value)}
                   />
                 </label>
+                <Schedule delay={delay} duration={duration} />
                 {s && draftError && <p role="alert">{draftError}</p>}
                 {!s && (
                   <p>Connect your sponsor wallet to review this campaign.</p>
@@ -1058,14 +1303,15 @@ export default function Lab({ address: hash }: { address?: string }) {
                 }}
               >
                 <label>
-                  Campaign link or deployment hash
+                  Paste campaign link
                   <input
                     name="deployment"
                     required
-                    placeholder="Paste link or 0x…"
+                    placeholder="https://…/#testnet/0x…"
                     onChange={(e) => e.target.setCustomValidity("")}
                   />
                 </label>
+                <small>A deployment transaction hash also works.</small>
                 <button className="ghost">Open campaign →</button>
               </form>
               <a href="#evidence">Inspect a completed round →</a>
@@ -1128,6 +1374,14 @@ export default function Lab({ address: hash }: { address?: string }) {
                 aria-describedby="recipient-note recipient-status"
                 aria-invalid={!!repeat && !confirmsRecipient(to, repeat)}
               />
+              <label className="sponsorCheck">
+                <input
+                  type="checkbox"
+                  checked={accepted}
+                  onChange={(e) => accept(e.target.checked)}
+                />
+                I confirm {s?.account} is the sponsor.
+              </label>
               <p id="recipient-status" aria-live="polite">
                 {repeat
                   ? confirmsRecipient(to, repeat)
@@ -1140,7 +1394,9 @@ export default function Lab({ address: hash }: { address?: string }) {
           <button
             className="wide"
             disabled={
-              !!busy || (confirm === "Deploy" && !confirmsRecipient(to, repeat))
+              !!busy ||
+              (confirm === "Deploy" &&
+                (!accepted || !confirmsRecipient(to, repeat)))
             }
             onClick={() => run(() => act(confirm))}
           >

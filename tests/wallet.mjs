@@ -19,7 +19,9 @@ try {
     (calls) => {
       window.writes = [];
       window.ethereum = {
-        on() {},
+        on(event, fn) {
+          this[event] = fn;
+        },
         removeListener() {},
         request: async ({ method, params }) => {
           switch (method) {
@@ -27,7 +29,11 @@ try {
             case "eth_requestAccounts":
               return ["0x1111111111111111111111111111111111111111"];
             case "eth_chainId":
-              return "0x61";
+              return sessionStorage.switched ? "0x61" : "0x1";
+            case "wallet_switchEthereumChain":
+              sessionStorage.switched = "yes";
+              window.ethereum.chainChanged("0x61");
+              return null;
             case "eth_blockNumber":
               return "0x42";
             case "eth_getBalance":
@@ -73,11 +79,16 @@ try {
   await repeat.fill("0x" + "3".repeat(40));
   assert.ok(await proceed.isDisabled());
   await repeat.fill("0x" + "2".repeat(40));
+  const sponsorCheck = page.getByRole("checkbox", { name: /I confirm/ });
+  assert.ok(await proceed.isDisabled());
+  await sponsorCheck.check();
   assert.ok(await proceed.isEnabled());
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByText("Review campaign").click();
   assert.ok(await proceed.isDisabled());
   await repeat.fill("0x" + "2".repeat(40));
+  assert.ok(!(await sponsorCheck.isChecked()));
+  await sponsorCheck.check();
   await proceed.click();
   await page.getByText(/Add test gas/).waitFor();
   assert.deepEqual(await page.evaluate(() => window.writes), []);
@@ -136,7 +147,7 @@ try {
       },
     }),
   );
-  await page.getByText("Network and service checks").click();
+  await page.getByText("Network and service checks", { exact: true }).click();
   await page.getByText("Check connection", { exact: true }).click();
   await page.getByText(/Last check passed at block 66/).waitFor();
   await page.unroute(keyUrl);
@@ -145,6 +156,8 @@ try {
   );
   await page.getByText("Review campaign").click();
   await repeat.fill("0x" + "2".repeat(40));
+  assert.ok(!(await sponsorCheck.isChecked()));
+  await sponsorCheck.check();
   await proceed.click();
   await page.getByText(/Zama key service unavailable/).waitFor();
   assert.equal(await page.getByText(/Last check passed/).count(), 0);
@@ -185,7 +198,11 @@ try {
       "tx:0x" + "b".repeat(64),
     );
   });
-  await page.reload();
+  await Promise.all([
+    page.waitForEvent("load"),
+    page.evaluate(() => window.ethereum.accountsChanged([])),
+  ]);
+  assert.equal(await beneficiary.inputValue(), "0x" + "2".repeat(40));
   await page.getByText("Connect wallet").click();
   await page.getByText("Local campaign").waitFor();
   assert.equal(await page.getByText("Check pending transaction").count(), 0);

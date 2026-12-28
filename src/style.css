@@ -1333,3 +1333,51 @@ dialog:has(#confirm-recipient) {
     order: 2;
   }
 }
+.schedule,
+.draftNotice,
+.historyReceipt,
+.readiness {
+  padding: 14px 16px;
+  background: #eff6ea;
+  color: #174d41;
+  border-radius: 12px;
+  margin: 16px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.historyReceipt {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.historyReceipt div,
+.draftNotice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.readiness {
+  padding-left: 32px;
+}
+.address button.link {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.sponsorCheck {
+  overflow-wrap: anywhere;
+  display: block;
+}
+.sponsorCheck input[type="checkbox"] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin: 0 8px 0 0;
+  vertical-align: middle;
+  accent-color: var(--green);
+}
+.openCampaign form small {
+  display: block;
+  margin-bottom: 14px;
+}

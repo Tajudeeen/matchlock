@@ -179,6 +179,27 @@ describe("MatchVault / Hardhat local FHE simulation", function () {
       12n,
     );
   });
+  it("retains authorised access to the original amounts after claims and retries", async () => {
+    await deposit(s, 5);
+    await advance(t);
+    await deposit(d, 3);
+    await advance(t + 100);
+    const frozen = await send(v.finalize());
+    await send(v.claim(false));
+    await send(v.claim(true));
+    await send(v.claim(false));
+    const at = { blockTag: frozen.blockNumber };
+    const due = await v.due(at);
+    const refund = await v.unused(at);
+    assert.equal(await read(due, b), 6n);
+    assert.equal(await read(refund, s), 2n);
+    assert.equal(await read(v.due(), b), 0n);
+    assert.equal(await read(v.unused(), s), 0n);
+    await assert.rejects(read(due, s));
+    await assert.rejects(read(refund, b));
+    await assert.rejects(read(due, x));
+    await assert.rejects(read(refund, d));
+  });
   it("expired operator permission preserves the nonce and prior deposits", async () => {
     await deposit(s, 5);
     await send(asset.connect(s).setOperator(v.target, 0));

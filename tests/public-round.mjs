@@ -65,6 +65,10 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth + 1,
     ),
   );
+  assert.equal(
+    await page.getByText("View private settlement receipt").count(),
+    0,
+  );
   assert.deepEqual(errors, []);
   console.log(
     "360px synthetic observer loaded the real third vault. Finalized summary visible, private recipient controls absent. No signing.",

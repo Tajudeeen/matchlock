@@ -121,7 +121,7 @@ function App() {
           <nav id="primary-nav" className={menu ? "shown" : ""}>
             {[
               ["home", "Overview"],
-              ["round", "Try Matchlock"],
+              ["round", "Try sample"],
               ["evidence", "Proof"],
             ].map(([p, name]) => (
               <a
@@ -291,7 +291,7 @@ function Home() {
           </p>
           <div className="actions">
             <a href="#round" className="btn">
-              Try Matchlock <ArrowRight size={18} />
+              Try sample <ArrowRight size={18} />
             </a>
             <a className="btn ghost" href="#testnet">
               Launch app

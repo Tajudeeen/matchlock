@@ -100,6 +100,22 @@ To reproduce the [recorded check](evidence/deployment-check.log) without a walle
 4. After the deadline, refresh and finalize once. Expand **Claim payout or return reserve**. Anyone may call both settlement legs with test gas. Fixed recipients can privately check their respective remaining entitlements. Repeat attempts only request the residual amount and can still cost gas. Confirmation is not proof of movement. Compare authorized before/after balances in a compatible token client.
 5. Save transaction links and redacted results. On failure use the pending link to check receipt and wallet history before resubmitting. Dropped or replaced transactions can require manual reconciliation. Never post decryption material, secret keys or personal donor records.
 
+## Recover a draft
+
+Open the [campaign dashboard](https://matchlock-esde.onrender.com/#testnet) and enter addresses and time windows before connecting. Matchlock stores these fields in this tab’s session storage. They survive refresh, navigation and a network switch. Treat the draft as visible to anyone using that tab, including a different wallet holder. Choose **Clear draft** before handing over a shared device. Decrypted amounts and signing credentials are excluded. A blocked storage policy can prevent recovery.
+
+Opening and closing times are estimates until deployment. Check the sponsor wallet and re-enter the beneficiary at review. Compare the full addresses with a trusted source. Selecting a shortened campaign address expands it.
+
+## Verify a private settlement receipt
+
+1. Open [round three](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) with its original sponsor or beneficiary on chain 97.
+2. Choose **View private settlement receipt**. The app checks historical state and event logs before requesting a Zama viewing permit. It never needs a transfer or token approval to read history.
+3. Check the original entitlement, cumulative amount paid and remaining balance at the displayed block. The receipt hides after 30 seconds or when the page becomes hidden. Use the linked claim attempts to inspect execution. A later retry can move zero.
+
+The client subtracts two authorised decrypted balances locally. It trusts the connected RPC for historical chain data. The result is a private reconciliation view, not a transferable proof or a public statement of the amount. If a claim occurred in the finalization block or the RPC lacks history, use the existing remaining balance check. Never infer that a zero balance alone proves a specific past payment.
+
+Run `node scripts/settlement-check.mjs` with Node 24 and a historical BSC testnet RPC to check both roles across all three campaigns. Set `BSC_RPC` to override the default. This read-only test checks event references and encrypted state transitions without requesting signatures. The local FHE simulation checks decryption after retries. Live receipt decryption still requires an authorised participant.
+
 ## Returning to a campaign
 
 Open a verified round and expand **My campaigns** to save a local name. The shared link contains only the deployment transaction hash. Labels and bookmarks stay in this browser, grouped by account, and are readable by other users of the device. Keep the original link as a backup. Older deployments may also appear under the shared legacy resume link.
@@ -186,6 +202,8 @@ Run from the repository root after local setup. The observer script signs only a
 The [20 vault receipts](evidence/gas.csv) cost 0.0012902109 tBNB in total. Setup and service costs are excluded. The last command uses a synthetic read-only observer in a mobile-width browser against a deployed vault. It cannot sign a payment. Historical checks need an RPC with historical state.
 
 ## Evidence and limits
+
+Run `npm test` for the current 21 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clear draft, simulated wallet switching and explicit sponsor confirmation. The older evidence files below record the earlier release.
 
 - evidence/tests.log records 19 local Hardhat mock-FHE cases and 17 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.

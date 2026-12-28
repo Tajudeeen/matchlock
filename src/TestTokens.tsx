@@ -57,7 +57,14 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
   useEffect(() => {
     if (!balance) return;
     const t = setTimeout(() => show(undefined), 30000);
-    return () => clearTimeout(t);
+    const hide = () => {
+      if (document.hidden) show(undefined);
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("visibilitychange", hide);
+    };
   }, [balance]);
   async function guard() {
     const e = ethereum();
