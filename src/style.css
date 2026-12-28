@@ -1381,3 +1381,35 @@ dialog:has(#confirm-recipient) {
   display: block;
   margin-bottom: 14px;
 }
+.plainGuide {
+  border: 1px solid var(--border);
+  background: #fffefb;
+  margin: 16px 0 22px;
+  padding: 14px 20px;
+  border-radius: 16px;
+  font-size: 15px;
+}
+.plainGuide summary {
+  color: var(--green);
+  font-weight: 700;
+  cursor: pointer;
+}
+.plainGuide dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 18px;
+  margin: 20px 0 6px;
+}
+.plainGuide dt {
+  font-weight: 750;
+}
+.plainGuide dd {
+  margin: 4px 0;
+  color: #39564d;
+}
+.campaignDraft label small {
+  display: block;
+  font-weight: 400;
+  line-height: 1.45;
+  margin-top: 4px;
+}

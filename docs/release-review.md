@@ -23,6 +23,14 @@ Reproduce with Node 24 from the repository root before regenerating the frontend
 
 All 19 contract and 17 application tests passed in the reviewed build. The compiled creation bytecode and ABI matched the browser artifact exactly. No contract redeployment was required.
 
+## Follow-up checks · 28 December 2026
+
+The updated contract tooling pins cookie, diff, glob and minimatch in the development environment. A clean installation passed 21 application tests and 20 contract cases. The vault creation bytecode and ABI still match the browser artifact. No deployment change was needed.
+
+The frontend production scan reported zero findings. The contract toolchain scan dropped from 16 findings to 10 low findings, with none moderate or higher. They share a dependency path through elliptic. The proposed Hardhat 3 upgrade conflicts with the Hardhat 2 requirement of @fhevm/hardhat-plugin 0.4.2. Recheck the plugin’s declared peer dependencies before migrating. Use only isolated test keys with the development tools. This scan does not establish an independent audit.
+
+The remaining human checks are [private receipt viewing](../README.md#verify-a-private-settlement-receipt), [permission renewal during an open campaign](../README.md#check-spending-permission-renewal), and [an independent organiser walkthrough](../README.md#test-the-workflow-with-a-campaign-organiser). An external reviewer should inspect the vault, operator permissions, role checks, settlement accounting and recovery limits before any use with real assets.
+
 ## Remaining risks
 
 The sponsor selects the recipient and donor list. Account separation cannot prove different people control the accounts. The sponsor can leave a reserve unfunded. Direct transfers are outside accounting. Claims remain tied to the original wallet addresses. Small rounds, public wrapping and timing can expose amounts by inference. Never use real funds. See [architecture](architecture.md) for custody, operator and liveness assumptions.

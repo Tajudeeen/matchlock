@@ -1,3 +1,4 @@
+import { Guide } from "./Guide";
 import { Visibility } from "./Visibility";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -184,7 +185,9 @@ function App() {
                 <img width="34" height="34" alt="" src="./mark.svg" />
                 Matchlock
               </a>
-              <p>Confidential donation matching on BNB Smart Chain.</p>
+              <p>
+                Match donations while keeping individual gift amounts private.
+              </p>
             </div>
             <div>
               <h2>Explore</h2>
@@ -237,7 +240,7 @@ function MatchPreview() {
     <section aria-label="Matching calculator" className="matchPreview">
       <div className="control">
         <label htmlFor="giftRange">
-          Sample gifts <strong>{total} units</strong>
+          Total sample gifts <strong>{total} units</strong>
         </label>
         <input
           type="range"
@@ -250,7 +253,7 @@ function MatchPreview() {
         />
         <div className="marks">
           <span>0</span>
-          <span>500 cap</span>
+          <span>500 limit</span>
           <span>1,000</span>
         </div>
       </div>
@@ -260,11 +263,11 @@ function MatchPreview() {
           <strong>{fmt(a.match)}</strong>
         </div>
         <div>
-          <span>Beneficiary gets</span>
+          <span>Recipient gets</span>
           <strong>{fmt(a.payout)}</strong>
         </div>
         <div>
-          <span>Unused reserve</span>
+          <span>Sponsor gets back</span>
           <strong>{fmt(a.refund)}</strong>
         </div>
       </div>
@@ -278,7 +281,7 @@ function Home() {
         <Landscape />
         <div className="copy">
           <div className="eyebrow">
-            <LockKeyhole size={15} /> Confidential matching
+            <LockKeyhole size={15} /> Donation matching
           </div>
           <h1>
             Give privately.
@@ -286,8 +289,9 @@ function Home() {
             <em>Get matched.</em>
           </h1>
           <p>
-            Match gifts up to a funded cap. Calculate the payout and refund
-            without publishing individual gift amounts.
+            A sponsor adds one token for each token donated until their fund
+            runs out. The campaign receives both amounts. Matchlock hides gift
+            amounts on the test network. Wallet addresses stay public.
           </p>
           <div className="actions">
             <a href="#round" className="btn">
@@ -298,15 +302,18 @@ function Home() {
             </a>
           </div>
           <small>
-            Try the sample without a wallet. Launch app uses BSC testnet tokens.
+            Sample uses fictional funds. Launch app uses a test wallet.
           </small>
         </div>
       </section>
       <MatchPreview />
       <div className="previewFoot">
-        <span>Move the slider to see how the 500-unit cap works.</span>
+        <span>
+          Move the slider. The sponsor has 500 to match gifts and gets back
+          anything left.
+        </span>
         <a href="#trial">
-          Run the organiser test <ArrowRight size={16} />
+          Try the organiser walkthrough <ArrowRight size={16} />
         </a>
       </div>
       <details className="compare">
@@ -325,18 +332,18 @@ function Home() {
             [
               [
                 Wallet,
-                "Fund a reserve",
-                "A sponsor sets aside funds and chooses a beneficiary, eligible wallets and a deadline.",
+                "Set a matching budget",
+                "The sponsor chooses who can donate, who receives the money and when donations close. They deposit the matching funds before gifts open.",
               ],
               [
                 HandHeart,
                 "Give privately",
-                "Approved donors contribute confidential tokens. Each eligible unit earns up to one matching unit.",
+                "If donors give 350 and the sponsor has set aside 500, the sponsor adds 350. Wallet addresses and timing are public.",
               ],
               [
                 Scale,
-                "Settle once",
-                "The vault calculates the payout and refund. Each can be claimed separately.",
+                "Pay the recipient",
+                "The recipient gets 700. The sponsor gets 150 back. If donors had given 600, the recipient would get 1,100 and the sponsor would get nothing back.",
               ],
             ] as const
           ).map(([Icon, title, body], i) => (
@@ -403,8 +410,9 @@ function Create({ save }: { save: (r: Round) => void }) {
           </a>
         </div>
         <p>
-          You'll play all three roles. Creating a round replaces the current
-          local example.
+          You play all three roles. The sponsor sets the budget, donors give and
+          the beneficiary receives the payment. This replaces your current
+          practice campaign.
         </p>
         <form
           onSubmit={(e) => {
@@ -426,7 +434,7 @@ function Create({ save }: { save: (r: Round) => void }) {
                 returned: false,
                 paid: false,
                 gifts: [],
-                goal: "Every eligible gift is matched up to the funded reserve.",
+                goal: "The sponsor matches each gift until the budget runs out.",
               });
               location.hash = "round";
             } catch (e) {
@@ -442,7 +450,7 @@ function Create({ save }: { save: (r: Round) => void }) {
                     "Round name",
                     "Sponsor",
                     "Beneficiary",
-                    "Matching reserve · test units",
+                    "Matching reserve · sponsor’s budget in practice units",
                     "Duration · days",
                   ][i]
                 }
@@ -467,7 +475,10 @@ function Create({ save }: { save: (r: Round) => void }) {
               </label>
             ),
           )}
-          <Note>1:1 matching · One beneficiary · Local example only</Note>
+          <Note>
+            One recipient. The sponsor matches each gift up to their budget.
+            Practice only.
+          </Note>
           {error && <p role="alert">{error}</p>}
           <button className="wide">
             Create sample round <ArrowRight size={18} />
@@ -484,18 +495,18 @@ function Trial() {
 
 function Feedback() {
   const questions = [
-    "What happened the last time you reconciled a matching campaign?",
+    "Think of your last campaign. How did you check the donations and calculate the sponsor’s share?",
     "How much went to the library and how much went back to the sponsor?",
     "Where did you hesitate or need help?",
     "What would you keep using instead, and why?",
-    "Who needs to see gift amounts? Would you put the reserve in a contract?",
+    "Who needs to see individual donations? Would you let a program hold the sponsor’s funds until the deadline?",
   ];
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
   return (
     <section className="card trialFeedback">
       <div className="eyebrow">Organiser feedback</div>
-      <h2>Would this fit your last campaign?</h2>
+      <h2>Would this work for your next campaign?</h2>
       <p>
         Answer in your own words. Leave out names, wallet addresses and private
         financial details.
@@ -535,8 +546,25 @@ function Feedback() {
         >
           Copy feedback
         </button>
+        <button
+          className="ghost"
+          type="button"
+          onClick={async () => {
+            const url = new URL(location.href);
+            url.search = "";
+            url.hash = "trial";
+            try {
+              await navigator.clipboard.writeText(url.href);
+              setStatus("Walkthrough link copied. Your notes stay private.");
+            } catch {
+              setStatus("Copy this walkthrough link manually · " + url.href);
+            }
+          }}
+        >
+          Copy walkthrough link
+        </button>
         <LinkOut href="https://github.com/Tajudeeen/matchlock/issues/new?title=Organiser%20walkthrough">
-          Open public issue
+          Share on GitHub (public)
         </LinkOut>
       </div>
       <p role="status">{status}</p>
@@ -575,17 +603,20 @@ function Workspace({
     <>
       <Intro
         tag={
-          trial ? "Organiser test · simulation" : "Sample round · simulation"
+          trial
+            ? "Organiser walkthrough · Practice only"
+            : "Practice campaign · No wallet or real money"
         }
         title={r.name}
         body={
           trial
-            ? "Two readers gave 200 units in total. The sponsor can match up to 500. Add a gift of 500, close the round and check both payouts. No wallet needed. Leaving restarts this test."
+            ? "Two readers gave 200 units in total. The sponsor can match up to 500. Give 500, close donations, pay the library and check if the sponsor gets a refund. No wallet needed. Leaving restarts this test."
             : r.goal
         }
       />
+      <Guide />
       <ol className="pathSteps" aria-label="Round progress">
-        {["Give", "Close", "Settle"].map((label, i) => {
+        {["Give", "Close", "Pay"].map((label, i) => {
           const stage = r.closed
             ? r.paid && r.returned
               ? 3
@@ -610,18 +641,18 @@ function Workspace({
         <span>
           {r.closed
             ? r.paid && r.returned
-              ? "Check the closing statement against the sponsor’s limit."
+              ? "Check how much the recipient received and how much the sponsor got back."
               : "Check both amounts, then complete each step once."
             : r.gifts.some((g) => g.name === "You")
               ? "Close the sample round to calculate the match."
-              : "Choose an amount and review your sample gift."}
+              : "Enter a practice gift below. You’ll play every role, from donor to organiser."}
         </span>
       </div>
       <div className="layout campaignLayout">
         <div>
           <div className="card">
             <div className="row">
-              <h2>Round details</h2>
+              <h2>Campaign details</h2>
               <span className="pill">
                 {r.closed
                   ? r.paid && r.returned
@@ -631,10 +662,10 @@ function Workspace({
               </span>
             </div>
             {Object.entries({
-              Sponsor: r.sponsor,
-              Beneficiary: r.beneficiary,
+              "Sponsor · adds funds": r.sponsor,
+              "Beneficiary · receives funds": r.beneficiary,
               "Match rate": "1 : 1",
-              "Sample reserve": fmt(a.reserve) + " units",
+              "Sponsor’s budget": fmt(a.reserve) + " units",
               Deadline: new Date(r.deadline).toLocaleDateString(),
             }).map(([k, v]) => (
               <div key={k} className="line">
@@ -663,8 +694,8 @@ function Workspace({
             ))}
             {!r.gifts.length && <p>No sample gifts yet.</p>}
             <small>
-              {trial ? "Fictional balances · This visit only" : demo}. Masking
-              here is visual only.
+              {trial ? "Fictional balances · This visit only" : demo}. Anyone
+              using this sample can reveal these amounts.
             </small>
           </div>
           <div className="row space">
@@ -690,11 +721,11 @@ function Workspace({
               <>
                 <h2>Make a sample gift</h2>
                 <p>
-                  Act as an eligible donor. The full gift goes to{" "}
-                  {r.beneficiary} even if the reserve runs out.
+                  Your whole gift goes to {r.beneficiary} even if the sponsor’s
+                  budget runs out.
                 </p>
                 <label>
-                  Gift amount · test units
+                  Gift amount · practice units
                   <input
                     value={value}
                     inputMode="decimal"
@@ -727,9 +758,10 @@ function Workspace({
                   Review gift <ArrowRight size={18} />
                 </button>
                 <hr />
-                <h3>Ready to settle?</h3>
+                <h3>Finished giving?</h3>
                 <p>
-                  Skip to the deadline to see how the match and refund work.
+                  Close donations to calculate the payment and any money to
+                  return.
                 </p>
                 <button
                   className="ghost wide"
@@ -745,8 +777,8 @@ function Workspace({
                   {fmt(a.gifts)} in gifts + {fmt(a.match)} in matching funds ={" "}
                   {fmt(a.payout)} for {r.beneficiary}.{" "}
                   {a.gifts > a.reserve
-                    ? "Gifts exceeded the reserve. The sponsor pays only the agreed limit."
-                    : "Any unused reserve goes back to the sponsor."}
+                    ? "Gifts exceeded the sponsor’s budget. The sponsor pays only the agreed limit."
+                    : "The sponsor gets back any money left over."}
                 </p>
                 {Object.entries({
                   Gifts: a.gifts,
@@ -765,7 +797,7 @@ function Workspace({
                   onClick={() =>
                     act(
                       { kind: "paid" },
-                      "Beneficiary claim settled in the simulation.",
+                      "The recipient received the practice payment.",
                     )
                   }
                 >
@@ -779,7 +811,7 @@ function Workspace({
                   onClick={() =>
                     act(
                       { kind: "returned" },
-                      "Refund step completed in the simulation.",
+                      "You finished the practice refund.",
                     )
                   }
                 >
@@ -827,7 +859,7 @@ function Workspace({
                 r.beneficiary +
                 ". No wallet or real funds involved."
               : modal === "close"
-                ? "Freeze the amounts and stop accepting gifts. You can still complete both payments."
+                ? "This ends the practice campaign. Next, pay the recipient and return any leftover funds to the sponsor."
                 : "Restore the original Open Library Fund example and discard your local changes."}
           </p>
           <button
@@ -839,7 +871,10 @@ function Workspace({
                   "Sample receipt · " + value + " units added.",
                 );
               else if (modal === "close")
-                act({ kind: "close" }, "Match frozen.");
+                act(
+                  { kind: "close" },
+                  "Donations closed. Check the amounts below and finish both steps.",
+                );
               else {
                 save(sample());
                 setValue(trial ? "500" : "150");
@@ -868,18 +903,19 @@ function Verify({ r }: { r: Round }) {
       <Intro
         tag="Verification"
         title="Follow the money"
-        body="Inspect your local example. These calculations use fictional balances and do not certify a live deployment."
+        body="See how your practice gift changes the numbers. These amounts come from the sample on this device."
       />
+      <Guide />
       <div className="layout">
         <div className="card">
           <h2>{r.name}</h2>
           <p>{r.closed ? "Final" : "Projected"} sample statement</p>
           {Object.entries({
             "Actual gifts in example": fmt(a.gifts),
-            Reserve: fmt(a.reserve),
+            "Sponsor’s budget": fmt(a.reserve),
             "Match · smaller of the two": fmt(a.match),
             "Gifts + match": fmt(a.payout),
-            "Reserve − match": fmt(a.refund),
+            "Budget − match": fmt(a.refund),
             "Total accounted for": fmt(a.payout + a.refund),
           }).map(([k, v]) => (
             <div className="line" key={k}>
@@ -900,8 +936,9 @@ function Verify({ r }: { r: Round }) {
           <h2>What was tested?</h2>
           <h3>Local contract simulation</h3>
           <p>
-            Hardhat tests covered cap limits, excess requests, duplicate claims
-            and restricted receipt access using simulated FHE.
+            We tested what happens when gifts exceed the budget, someone tries
+            to collect twice or the wrong wallet tries to read a receipt. These
+            tests simulate encrypted payments.
           </p>
           <h3>BSC testnet</h3>
           <p>
@@ -909,7 +946,7 @@ function Verify({ r }: { r: Round }) {
             pending.
           </p>
           <a href="#testnet">
-            Testnet workspace <ArrowUpRight size={16} />
+            Open test dashboard <ArrowUpRight size={16} />
           </a>
         </div>
       </div>
@@ -922,18 +959,19 @@ function Evidence() {
       <Intro
         tag="BSC testnet · 26 December 2026"
         title="Three matching rounds"
-        body="Compare partial and full matching with a two-donor round. Inspect all 20 transactions without connecting a wallet."
+        body="Open any of the 20 public records below without a wallet. They show which actions succeeded. The tester checked amounts privately."
       />
+      <Guide testnet />
       <article className="card">
-        <div className="eyebrow">Round 1 · Unused reserve</div>
+        <div className="eyebrow">Round 1 · Money left over</div>
         <h2>A payout and a sponsor refund</h2>
         <LinkOut href="https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1">
-          View vault contract
+          See the campaign on BscScan
         </LinkOut>
         <ol className="timeline">
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195">
-              Vault deployment
+              Campaign created
             </LinkOut>{" "}
             <small>Block 150751283</small>
           </li>
@@ -951,19 +989,19 @@ function Evidence() {
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79">
-              Round finalization
+              Payments calculated
             </LinkOut>{" "}
             <small>Block 150758008</small>
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed">
-              Beneficiary claim
+              Recipient payment request
             </LinkOut>{" "}
             <small>Block 150758831</small>
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02">
-              Sponsor refund claim
+              Sponsor refund request
             </LinkOut>{" "}
             <small>Block 150759398</small>
           </li>
@@ -982,28 +1020,28 @@ function Evidence() {
         </ol>
         <h3>Did repeat claims pay twice?</h3>
         <p>
-          The sponsor and beneficiary reported the expected final balances after
-          two extra beneficiary claims. Public receipts confirm execution. They
-          cannot show the encrypted amounts or prove how much each claim
-          transferred.
+          The tester confirmed the expected sponsor and recipient balances after
+          two extra beneficiary claims. Public records show which transactions
+          succeeded. They cannot show the encrypted amounts or prove how much
+          each claim transferred.
         </p>
       </article>
       <article className="card">
-        <div className="eyebrow">Round 2 · Full reserve used</div>
-        <h2>When gifts exceed the cap</h2>
+        <div className="eyebrow">Round 2 · Full budget used</div>
+        <h2>When gifts exceed the budget</h2>
         <p>
-          The gift exceeded the sponsor’s reserve. The tester reported that the
-          full gift plus the capped match reached the beneficiary and no refund
-          was due. The five public receipts confirm execution. Amounts were
-          checked privately in the wallet.
+          The gift was larger than the sponsor’s budget. The tester reported
+          that the full gift plus the capped match reached the beneficiary and
+          no refund was due. The five public records show which transactions
+          succeeded. Amounts were checked privately in the wallet.
         </p>
         <LinkOut href="https://testnet.bscscan.com/address/0x90d801c49d1d042c135a4e72d788ad4334f438ad">
-          View second vault
+          See the second campaign on BscScan
         </LinkOut>
         <ol className="timeline">
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x297db70a45b6db2e3258ad1373f5493bcd8afdacafb1bccde1bbd547af3f85d1">
-              Vault deployment
+              Campaign created
             </LinkOut>
             <small>Block 150767168</small>
           </li>
@@ -1021,13 +1059,13 @@ function Evidence() {
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x01d5da331f8e3c362ef90672ffdd476efef39bcda416559716472370479a1c88">
-              Round finalization
+              Payments calculated
             </LinkOut>
             <small>Block 150772092</small>
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x8e97348854dc275a025b395c168f12acb4f99b2ddf7a3dd74995f5fc2e746389">
-              Beneficiary claim
+              Recipient payment request
             </LinkOut>
             <small>Block 150772773</small>
           </li>
@@ -1039,17 +1077,17 @@ function Evidence() {
         <p>
           Two donor wallets each recorded one gift. The tester checked both
           private receipts, confirmed the beneficiary received the payout and
-          the sponsor received the unused reserve, and reported zero remaining
-          on both claims. Public receipts confirm execution. Amounts were
-          checked privately.
+          the sponsor received the money left over, and reported zero remaining
+          on both claims. Public records show which transactions succeeded.
+          Amounts were checked privately.
         </p>
         <LinkOut href="https://testnet.bscscan.com/address/0xdbcdc58c221bf40e343690d406ee040fdb1e7787">
-          View third vault
+          See the third campaign on BscScan
         </LinkOut>
         <ol className="timeline">
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8">
-              Vault deployment
+              Campaign created
             </LinkOut>
             <small>Block 150801823</small>
           </li>
@@ -1073,13 +1111,13 @@ function Evidence() {
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x838e985cfd55f4ad84f6e994e0b5dbe1d60449dc991eed1c369ac186db012dbc">
-              Round finalization
+              Payments calculated
             </LinkOut>
             <small>Block 150804957</small>
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x50f974d061bf786024e637b69c4c6b59329c09d327c2c709549df3f3fd78f9ee">
-              Beneficiary claim
+              Recipient payment request
             </LinkOut>
             <small>Block 150805485</small>
           </li>
@@ -1124,9 +1162,9 @@ function Evidence() {
       <article className="card">
         <h2>What stays visible?</h2>
         <p>
-          Wallet addresses, participation, timing and public token wrapping can
-          reveal information. A single donor’s amount may be inferred from
-          settlement. Approved wallets do not prove independent identities.
+          People can see which wallets took part, when they acted and how much
+          they converted into private tokens. With one donor, the payout may
+          reveal the gift. One person can also control several wallets.
         </p>
         <a href="#round" className="btn">
           Explore a fictional round <ArrowRight size={16} />

@@ -1,12 +1,23 @@
 # Matchlock
 
-Matchlock helps campaign organisers pay one beneficiary and return unused funds to one sponsor without collecting a spreadsheet of individual gift amounts. The sponsor matches each gift 1:1 until the reserve runs out.
+Matchlock helps a sponsor match donations without publishing each donor’s gift amount. The sponsor sets a budget. Donors give to one recipient. The recipient gets the gifts plus the match, and the sponsor gets back any unused budget.
+
+If donors give 350 and the sponsor sets aside 500, the recipient gets 700 and the sponsor gets back 150. If donors give 600, the recipient gets 1,100 and the sponsor gets nothing back.
+
+**Practice only.** You can try every role without a wallet. The network version uses test tokens. Addresses, timing and token conversions are public. In a small campaign, someone may still work out a gift from the totals.
 
 [**Try Matchlock without a wallet**](https://matchlock-esde.onrender.com/#round) · [Inspect three completed rounds](https://matchlock-esde.onrender.com/#evidence) · [Launch on BSC testnet](https://matchlock-esde.onrender.com/#testnet)
 
 **BNB Privacy Hackathon · Zama track · BSC testnet only.** Solidity, Zama FHE, confidential tokens, React and TypeScript.
 
 [Evidence for the problem and alternatives](docs/field-guide.md) · [Settlement diagrams, costs and mainnet gates](docs/production.md) · [Internal review](docs/release-review.md)
+
+## Choose your starting point
+
+- **First visit** — [Try the sample](https://matchlock-esde.onrender.com/#round). Open **How it works** to look up any role. The sample uses made-up numbers anyone can reveal.
+- **Campaign organiser** — [Try the organiser walkthrough](https://matchlock-esde.onrender.com/#trial). Use **Copy walkthrough link** to invite another organiser to try it. Answers stay on the page unless the participant shares them.
+- **Sponsor** — [Launch the dashboard](https://matchlock-esde.onrender.com/#testnet). Start a campaign, then add matching funds before donations open.
+- **Donor or beneficiary** — Open the sponsor’s link and connect the invited wallet. The beneficiary is the person or organisation that receives the money.
 
 ## Try one payout
 
@@ -94,11 +105,15 @@ Connect a disposable sponsor wallet. Open **Network and service checks → Check
 
 To reproduce the [recorded check](evidence/deployment-check.log) without a wallet, run `node scripts/health.mjs` with Node 24. Optionally set `BSC_RPC` to a trusted chain 97 endpoint. This is a point-in-time availability check. It cannot certify contract implementations, future service availability or successful decryption.
 
-1. Open BSC testnet and connect as sponsor. Enter the beneficiary, 1–50 eligible wallets, funding window and donation window. Roster and times are public and permanent. Choose **Review campaign** and enter the full beneficiary address again from a trusted independent source. Matching the text does not prove wallet ownership. Verify the wallet prompt before signing. Deployment costs test gas.
-2. Confirm the deployment, copy the link and fund before opening. Authorize the vault as operator for at most ten minutes. Deposit and privately verify the actual reserve. Revoke permission. A requested transfer can credit zero. Do not share a round as funded solely on a transaction status.
-3. Open the same link with an eligible wallet during the gift window. Refresh state after time boundaries. Confirm the beneficiary, authorize, deposit and reveal the latest private receipt. Revoke operator permission. Each newly signed gift is separate. No early withdrawals or cancellation. Never transfer directly to the contract.
-4. After the deadline, refresh and finalize once. Expand **Claim payout or return reserve**. Anyone may call both settlement legs with test gas. Fixed recipients can privately check their respective remaining entitlements. Repeat attempts only request the residual amount and can still cost gas. Confirmation is not proof of movement. Compare authorized before/after balances in a compatible token client.
-5. Save transaction links and redacted results. On failure use the pending link to check receipt and wallet history before resubmitting. Dropped or replaced transactions can require manual reconciliation. Never post decryption material, secret keys or personal donor records.
+1. Connect the sponsor wallet and enter the recipient and 1–50 donor addresses. Set how long the sponsor has to fund the campaign and how long donors have to give. Verify the recipient address independently. The addresses and times become public and permanent when you sign.
+2. Choose **Approve spending**, then **Add matching funds**. These are separate wallet actions. **Check matching funds** shows what arrived. A confirmed transaction can move zero. Copy the campaign link and share it with participants.
+3. During the donation window, a listed donor opens the link, checks the recipient, approves spending and selects **Send gift**. Choose **View my contribution** to check what arrived. Each new gift is separate and final. Never send tokens directly to the campaign address.
+4. After donations close, anyone can select **Calculate payouts** once. This step fixes the amounts. Use **Pay beneficiary** and **Refund sponsor** to send any money owed. These buttons always pay the recipients chosen at creation. Each transaction costs a test network fee.
+5. Check the private receipt before repeating a payment. If confirmation is delayed, check the saved transaction link and wallet history. Never publish personal donor records, secret keys or viewing credentials.
+
+### Check spending permission renewal
+
+Use a fresh test campaign with a donation window of at least 20 minutes. A completed campaign cannot reopen. As an approved donor, select **Approve spending** near the start of the donation window. Wait over ten minutes without sending a gift. Choose **Refresh state** while donations are still open. **Approve spending** should return. Approve again, send a single small test gift and check the receipt. The two approvals must not record gifts. Only the one signed gift should appear. Record the public transaction links and whether the test passed. Keep private amounts off public reports.
 
 ## Recover a draft
 

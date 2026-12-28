@@ -4,7 +4,7 @@ const viewers = ["Public", "Donor A", "Sponsor", "Beneficiary"];
 const rows = [
   ["Donor A · receipt", "80", 1],
   ["Donor B · receipt", "270", -1],
-  ["Funded reserve", "500", 2],
+  ["Sponsor’s deposit", "500", 2],
   ["Payout due", "700", 3],
   ["Refund due", "150", 2],
 ] as const;
@@ -15,9 +15,9 @@ export function Visibility() {
       <div className="eyebrow">Interactive example · Fictional amounts</div>
       <h2>Who can read the amounts?</h2>
       <p>
-        Choose a viewer to compare a public ledger with Matchlock at close,
-        before claims. This example simulates access. It never requests a wallet
-        signature.
+        Choose a role to see the amounts they could read before anyone collects
+        payment. “Encrypted” means that wallet cannot read the amount directly.
+        These numbers are fictional.
       </p>
       <div role="group" aria-label="View as" className="views">
         {viewers.map((v, i) => (
@@ -36,7 +36,7 @@ export function Visibility() {
         <thead>
           <tr>
             <th scope="col">Record</th>
-            <th scope="col">Public ledger</th>
+            <th scope="col">Public campaign</th>
             <th scope="col">Matchlock</th>
           </tr>
         </thead>
@@ -53,10 +53,10 @@ export function Visibility() {
       <p aria-live="polite">
         {
           [
-            "Public observers see addresses and timing. They cannot directly read the vault amounts.",
+            "Anyone can see wallet addresses and times. Individual gift amounts are hidden.",
             "Donor A can open their own receipt. Donor B has the same access to their own gift.",
-            "The sponsor can check the funded reserve and remaining refund. Their difference reveals the match.",
-            "The beneficiary can check the remaining payout. With few donors, totals may give away a gift.",
+            "The sponsor sees their deposit and refund. Subtracting the refund tells them how much they matched.",
+            "The beneficiary receives the gifts and the match. With few donors, totals may give away a gift.",
           ][viewer]
         }
       </p>

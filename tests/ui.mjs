@@ -61,7 +61,7 @@ try {
       await fits();
     }
     await click("Compare public and confidential gifts");
-    const slider = page.getByRole("slider", { name: /Sample gifts/ });
+    const slider = page.getByRole("slider", { name: /sample gifts/i });
     await slider.press("End");
     await see("1,500");
     await slider.press("Home");
@@ -86,6 +86,10 @@ try {
     await page.evaluate(() => (location.hash = "home"));
     await page.locator(".hero a[href='#round']").click();
     await see("Make a sample gift");
+    await click("How it works · Who pays whom?");
+    await see("If donors give 8");
+    await fits();
+    await click("How it works · Who pays whom?");
     await fits();
     await page.getByLabel("Gift amount").fill("0");
     await click("Review gift");
@@ -112,7 +116,7 @@ try {
     await see("Example restored");
     await click("New sample");
     await page.getByLabel("Round name").fill("School books");
-    await page.getByLabel("Sponsor").fill("Alice");
+    await page.getByLabel("Sponsor", { exact: true }).fill("Alice");
     await page.getByLabel("Beneficiary").fill("Local school");
     await page.getByLabel("Matching reserve").fill("20");
     await click("Create sample round");
@@ -126,7 +130,7 @@ try {
     await click("Confirm gift");
     await click("Close sample round");
     await click("Close and calculate");
-    await see("Gifts exceeded the reserve");
+    await see("Gifts exceeded the sponsor’s budget");
     await click("Pay beneficiary · 1,200");
     await click("Confirm no refund due");
     await see("Round settled");
@@ -158,6 +162,10 @@ try {
       await fits();
       assert.ok(await page.getByLabel("Beneficiary address").isEditable());
       assert.ok(await page.getByText("Review campaign").isDisabled());
+      await click("How it works · Wallets, tokens and payments");
+      await see("Gas is the fee");
+      await fits();
+      await click("How it works · Wallets, tokens and payments");
       const recipient = page.getByLabel("Beneficiary address");
       await recipient.fill("0x" + "2".repeat(40));
       await page.getByLabel("Funding window").fill("12");
@@ -185,7 +193,7 @@ try {
       await click("All campaigns");
       await see("Campaign dashboard");
       await click("Connect wallet");
-      await see("Open this page in an EVM wallet");
+      await see("Open this page in your wallet’s browser");
     }
     await page.evaluate(() => {
       localStorage.setItem("ml-example-v1", "{}");

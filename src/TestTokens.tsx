@@ -118,8 +118,9 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
     <div className="setup">
       <h3>Prepare 10 cUSDCMock</h3>
       <p>
-        For the sponsor and donor. The beneficiary only needs test gas. Use the
-        faucet above for tBNB, then refresh the workspace.
+        Sponsors and donors need private test tokens (cUSDCMock). If you only
+        receive a payment, you just need tBNB to pay network fees. Get it from
+        the faucet above, then refresh.
       </p>
       {err ? (
         <p role="alert">
@@ -134,7 +135,7 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
             Public USDCMock <b>{fmt(state.balance)}</b>
           </div>
           <div className="line">
-            Wrapper allowance <b>{fmt(state.allowance)}</b>
+            Approved for conversion <b>{fmt(state.allowance)}</b>
           </div>
           <div className="line">
             Private balance{" "}
@@ -157,9 +158,18 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
             </button>
           )}
           <ol className="tokenSteps">
-            <li>Mint only the public tokens needed to reach 10.</li>
-            <li>Approve the wrapper for exactly 10 units.</li>
-            <li>Wrap 10 back to this same wallet.</li>
+            <li>
+              Mint means create free USDCMock test tokens. You only need enough
+              to reach 10.
+            </li>
+            <li>
+              Approve lets the converter use exactly 10 tokens. This step does
+              not move them.
+            </li>
+            <li>
+              Wrap converts 10 public tokens into 10 private tokens in this
+              wallet.
+            </li>
           </ol>
           <Note>
             Minting and wrapping amounts are public. Each action needs a
@@ -169,7 +179,8 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
           {wrapped ? (
             <>
               <p role="status">
-                Wrap confirmed. Reveal your private balance to check the credit.
+                Conversion confirmed. Reveal your balance to check how many
+                private tokens arrived.
               </p>
               <button
                 className="link"
@@ -196,7 +207,7 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
               disabled={disabled || gas === 0n}
               onClick={() => review("Reset allowance")}
             >
-              Revoke wrapper allowance
+              Cancel conversion permission
             </button>
           )}
         </>

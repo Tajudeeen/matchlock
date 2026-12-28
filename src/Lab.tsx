@@ -1,3 +1,4 @@
+import { Guide } from "./Guide";
 import { readHistory, reconcile } from "./settlement";
 import { useDraft } from "./useDraft";
 import { useEffect, useState, useRef } from "react";
@@ -116,7 +117,9 @@ function Schedule({ delay, duration }: { delay: string; duration: string }) {
       <strong>Estimated local times</strong>
       <div>Opens {date(a)}</div>
       <div>Closes {date(a + b)}</div>
-      <small>Final times use the chain clock when you deploy.</small>
+      <small>
+        The network sets the exact times when you create the campaign.
+      </small>
     </div>
   );
 }
@@ -288,7 +291,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       setHealth(
         "Last check passed at block " +
           block +
-          ". BSC contracts and token settings responded. Zama key metadata was available.",
+          ". The network, test tokens and Zama privacy service responded.",
       );
     } catch (e: any) {
       const message =
@@ -309,7 +312,7 @@ export default function Lab({ address: hash }: { address?: string }) {
     setHealth("");
     if (!eth())
       throw Error(
-        "Open this page in an EVM wallet browser or install an injected wallet. The sample round works without a wallet.",
+        "Open this page in your wallet’s browser or install a compatible browser wallet such as MetaMask. You can try the sample without a wallet.",
       );
     if (Number(await eth().request({ method: "eth_chainId" })) !== 97) {
       await eth().request({
@@ -327,7 +330,9 @@ export default function Lab({ address: hash }: { address?: string }) {
       (await asset.decimals()) !== 6n ||
       (await asset.symbol()) !== "cUSDCMock"
     )
-      throw Error("Unexpected asset. Stop.");
+      throw Error(
+        "This is not the expected test token. Stop and check the network.",
+      );
     const next: Session = {
       provider,
       account: signer.address,
@@ -336,7 +341,9 @@ export default function Lab({ address: hash }: { address?: string }) {
     };
     if (hash) {
       if (!/^0x[a-fA-F0-9]{64}$/.test(hash))
-        throw Error("Invalid deployment transaction. Open the original link.");
+        throw Error(
+          "This campaign ID is invalid. Ask the sponsor for the original link.",
+        );
       const [deploy, receipt] = await Promise.all([
         provider.getTransaction(hash),
         provider.getTransactionReceipt(hash),
@@ -349,11 +356,11 @@ export default function Lab({ address: hash }: { address?: string }) {
         !deploy.data.startsWith(vault.bytecode)
       )
         throw Error(
-          "Cannot verify this vault against this build. Do not sign.",
+          "We cannot verify that this campaign uses Matchlock’s rules. Do not sign. Ask the sponsor for the original link.",
         );
       const round = new Contract(receipt.contractAddress, vault.abi, signer);
       if (getAddress(await round.asset()) !== token)
-        throw Error("Asset mismatch.");
+        throw Error("This campaign uses a different token. Do not send funds.");
       const [a, b, start, end, eligible, n, frozen, time] = await Promise.all([
         round.sponsor(),
         round.beneficiary(),
@@ -395,6 +402,7 @@ export default function Lab({ address: hash }: { address?: string }) {
     t: ContractTransactionResponse,
     deployment = false,
     step = "",
+    action = "",
   ) {
     const key = (deployment ? "new:" : step ? step + ":" : "tx:") + t.hash;
     setTx(t.hash);
@@ -419,7 +427,7 @@ export default function Lab({ address: hash }: { address?: string }) {
             "Wallet replaced or cancelled this action. Inspect the replacement before continuing.",
           );
         }
-        return complete(key, e.receipt.hash);
+        return complete(key, e.receipt.hash, action);
       }
       if (e.receipt?.status === 0) {
         clearPending(key);
@@ -432,7 +440,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       );
     }
     if (!receipt?.status) throw Error("Not confirmed. Check the transaction.");
-    await complete(key);
+    await complete(key, t.hash, action);
   }
   function clearPending(key: string) {
     for (const k of [pendingKey, "ml-pending"])
@@ -443,7 +451,11 @@ export default function Lab({ address: hash }: { address?: string }) {
         "",
     );
   }
-  async function complete(key: string, confirmed = key.split(":")[1]) {
+  async function complete(
+    key: string,
+    confirmed = key.split(":")[1],
+    action = "",
+  ) {
     clearPending(key);
     setTx(confirmed);
     if (key.startsWith("new:")) {
@@ -477,8 +489,24 @@ export default function Lab({ address: hash }: { address?: string }) {
       );
       return;
     }
+    const message: Record<string, string> = {
+      Authorize:
+        "Spending approved. No tokens moved. Check the amount and sign your deposit before permission expires.",
+      Revoke:
+        "Spending permission removed. Earlier deposits stay in the campaign.",
+      Deposit: owner
+        ? "Deposit processed. Select Check matching funds to verify the amount."
+        : "Gift processed. Select View my contribution to check what arrived.",
+      Finalize:
+        "Amounts calculated. The payout and any refund still need separate payments.",
+      "Pay beneficiary":
+        "Payment request confirmed. The beneficiary can check the private receipt for the amount paid.",
+      "Return reserve":
+        "Refund request confirmed. The sponsor can check the private receipt for the amount returned.",
+    };
     setStatus(
-      "Transaction confirmed. Reveal the encrypted receipt or remaining balance to verify movement.",
+      message[action] ??
+        "Transaction confirmed. Check the original campaign and its receipt before repeating an action.",
     );
   }
   async function check() {
@@ -534,7 +562,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       );
       return track(deployed.deploymentTransaction()!, true);
     }
-    if (!r) throw Error("Missing vault");
+    if (!r) throw Error("Open a campaign first.");
     if (
       kind === "Authorize" &&
       (time >= (owner ? s.start! : s.end!) ||
@@ -551,10 +579,13 @@ export default function Lab({ address: hash }: { address?: string }) {
             ? 0
             : Math.min(time + 600, owner ? s.start! : s.end!),
         ),
+        false,
+        "",
+        kind,
       );
-    if (kind === "Finalize") return track(await r.finalize());
+    if (kind === "Finalize") return track(await r.finalize(), false, "", kind);
     if (kind === "Pay beneficiary" || kind === "Return reserve")
-      return track(await r.claim(kind === "Return reserve"));
+      return track(await r.claim(kind === "Return reserve"), false, "", kind);
     if (kind !== "Deposit") throw Error("Unknown action");
     const checkPermission = async () => {
       await verifyAccount(eth(), s.account);
@@ -562,7 +593,9 @@ export default function Lab({ address: hash }: { address?: string }) {
         setSession((current) =>
           current === s ? { ...s, authorized: false } : current,
         );
-        throw Error("Permission missing or expired. Allow vault access again.");
+        throw Error(
+          "Permission missing or expired. Select Approve spending again while donations or funding are open.",
+        );
       }
       if ((await r.next(s.account)) !== s.n)
         throw Error(
@@ -584,7 +617,12 @@ export default function Lab({ address: hash }: { address?: string }) {
       });
       await checkPermission();
       setBusy("Sign the encrypted deposit…");
-      await track(await r.deposit(encryptedValues[0], inputProof, s.n));
+      await track(
+        await r.deposit(encryptedValues[0], inputProof, s.n),
+        false,
+        "",
+        kind,
+      );
     } finally {
       sdk.terminate();
     }
@@ -592,7 +630,7 @@ export default function Lab({ address: hash }: { address?: string }) {
   async function historyReceipt() {
     if (!s?.deployed || !r || (!owner && !recipient)) return;
     await verifyAccount(eth(), s.account);
-    setBusy("Checking finalization and claim history…");
+    setBusy("Checking the original amounts and payment history…");
     const history = await readHistory(
       s.provider,
       r,
@@ -600,7 +638,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       s.deployed,
     ).catch(() => {
       throw Error(
-        "Could not verify campaign history. Your RPC must support historical state and logs. A claim in the finalization block also prevents reconstruction. You can still check the remaining balance.",
+        "We couldn’t verify the original amount. Your wallet may lack older records, or a payment may have happened in the same block as the calculation. You can still check what is left to pay.",
       );
     });
     await verifyAccount(eth(), s.account);
@@ -630,7 +668,7 @@ export default function Lab({ address: hash }: { address?: string }) {
             {owner ? "Sponsor refund" : "Beneficiary payout"} · {status}
           </h3>
           <small>
-            Vault {address} · Block {history.block}
+            Campaign {address} · Block {history.block}
           </small>
           <div>
             Originally due <b>{fmt(original)} cUSDCMock</b>
@@ -642,24 +680,25 @@ export default function Lab({ address: hash }: { address?: string }) {
             Remaining <b>{fmt(remaining)} cUSDCMock</b>
           </div>
           <LinkOut href={etherscan + "tx/" + history.frozen}>
-            Finalization transaction
+            See when the amounts were calculated
           </LinkOut>
           {history.first && history.first !== history.attempt?.hash && (
             <LinkOut href={etherscan + "tx/" + history.first}>
-              First claim attempt
+              First payment request
             </LinkOut>
           )}
           {history.attempt ? (
             <LinkOut href={etherscan + "tx/" + history.attempt.hash}>
-              Latest claim attempt ·{" "}
+              Latest payment request ·{" "}
               {new Date(history.attempt.when * 1000).toLocaleString()}
             </LinkOut>
           ) : (
-            <span>No claim recorded</span>
+            <span>No payment request recorded</span>
           )}
           <small>
-            Paid to date is the difference between encrypted balances. A claim
-            attempt alone does not prove payment. Hides after 30 seconds.
+            Paid to date equals the original amount minus what remains. A
+            payment request alone does not prove money moved. This receipt hides
+            after 30 seconds.
           </small>
         </section>,
       );
@@ -696,7 +735,7 @@ export default function Lab({ address: hash }: { address?: string }) {
             unused: "Remaining refund",
             due: "Remaining payout",
             receipt: "Your receipt #" + index,
-            reserve: "Funded reserve",
+            reserve: "Matching funds deposited",
           } as Record<string, string>
         )[kind] ?? kind) +
           " · " +
@@ -711,8 +750,8 @@ export default function Lab({ address: hash }: { address?: string }) {
   const actionLabel = (kind: string) =>
     (
       ({
-        Authorize: "Allow vault access",
-        Deposit: owner ? "Fund reserve" : "Contribute",
+        Authorize: "Approve spending",
+        Deposit: owner ? "Add matching funds" : "Send gift",
         Finalize: "Calculate payouts",
         "Return reserve": "Refund sponsor",
         Revoke: "Remove spending permission",
@@ -744,21 +783,31 @@ export default function Lab({ address: hash }: { address?: string }) {
     <div className={hash ? "slim" : "dashboard"}>
       <div className="intro vista">
         <Landscape />
-        <div className="eyebrow">BSC testnet · Chain 97</div>
+        <div className="eyebrow">BNB Smart Chain · Test network 97</div>
         <h1>
           {hash
             ? s?.phase
-              ? "Campaign · " + s.phase
+              ? ((
+                  {
+                    Funding: "Sponsor funding",
+                    Open: "Donations open",
+                    "Ready to close": "Donations closed",
+                    Finalized: "Payments calculated",
+                  } as Record<string, string>
+                )[s.phase] ?? s.phase)
               : "Campaign workspace"
             : "Campaign dashboard"}
         </h1>
         <p>
           {hash
-            ? "Connect your wallet to check your role and available actions."
-            : "Start a matching round or open a campaign someone shared with you."}
+            ? s
+              ? "Check your role below. Only sign actions you understand. All amounts use test tokens."
+              : "Connect the wallet you used for this campaign. We’ll show what you can do. Connecting does not send tokens."
+            : "Paying the match? Start a campaign. Donating or receiving funds? Paste the campaign link from the sponsor."}
         </p>
         <a href="#round">Try without a wallet →</a>
       </div>
+      <Guide testnet />
       <div className={hash ? undefined : "dashGrid"}>
         <section className="card walletPanel">
           <div className="row">
@@ -773,17 +822,17 @@ export default function Lab({ address: hash }: { address?: string }) {
           </div>
           {!s && (
             <p>
-              Use a disposable wallet with tBNB and test tokens. Never send real
-              assets.
+              Use a separate test wallet. You need tBNB to pay network fees. Get
+              it free from the faucet below. Never send real money.
             </p>
           )}
           {s && (
             <details className="shelf">
               <summary>Network and service checks</summary>
               <p>
-                Check the connected network, token settings, Zama contracts and
-                public key service. No signature needed. This cannot guarantee
-                later encryption or decryption.
+                Check whether your wallet, test tokens and the Zama privacy
+                service are ready. This check needs no signature and moves no
+                funds.
               </p>
               <button
                 type="button"
@@ -826,9 +875,9 @@ export default function Lab({ address: hash }: { address?: string }) {
                 />
               ) : (
                 <p>
-                  Connect a disposable BSC testnet wallet above. Get free test
-                  gas from the official faucet, then mint, approve and wrap mock
-                  USDC here.
+                  Connect your test wallet first. If you plan to give or match
+                  donations, we’ll guide you through creating private test
+                  tokens here.
                 </p>
               ))}
           </div>
@@ -881,12 +930,15 @@ export default function Lab({ address: hash }: { address?: string }) {
           {tx && !pending && txlink(tx)}
           {hash && isHash(hash) && (
             <p>
-              Deployment · {txlink(hash)} · <a href="#testnet">All campaigns</a>
+              Campaign creation · {txlink(hash)} ·{" "}
+              <a href="#testnet">All campaigns</a>
             </p>
           )}
           {latest && isHash(latest) && !hash && (
             <p>
-              <a href={"#testnet/" + latest}>Resume last deployment →</a>
+              <a href={"#testnet/" + latest}>
+                Open the last campaign you created →
+              </a>
             </p>
           )}
           {s && (
@@ -936,26 +988,35 @@ export default function Lab({ address: hash }: { address?: string }) {
                     {s.phase === "Funding"
                       ? owner
                         ? s.n
-                          ? "Use Check funded reserve before funding again."
-                          : "Fund the reserve before donations open. Allow vault access, fund the reserve, then check the funded amount."
-                        : "Gifts open when the funding window ends."
+                          ? "Select Check matching funds to see what arrived before adding more."
+                          : "Approve spending, add matching funds and check your deposit before donations open. Approval alone adds no money."
+                        : "The sponsor can add matching funds now. Donations open when the timer ends."
                       : s.phase === "Open"
                         ? s.eligible
                           ? s.n
                             ? "View your latest contribution before sending another gift."
-                            : "Allow vault access, contribute, then view your contribution."
-                          : "Gifts are open. Settlement becomes available after closing."
+                            : "Approve spending, send your gift, then view your contribution to check what arrived."
+                          : "Only approved donors can give now. After the deadline, anyone can calculate the payments."
                         : s.phase === "Ready to close"
                           ? "Choose Calculate payouts once to determine the payout and refund."
-                          : "Only claim an outstanding balance. Repeat calls cost test gas."}
+                          : "The amounts have been calculated. Sending a payment again still costs a network fee, even if nothing is left to pay."}
                   </Note>
                   <p>Role · {role}</p>
+                  <p>
+                    {owner
+                      ? "You provide the matching funds and get back any amount left over."
+                      : recipient
+                        ? "You receive donations and the sponsor’s match. You do not need to deposit anything."
+                        : s.eligible
+                          ? "You can give while donations are open and review your own gifts."
+                          : "This wallet is not on the campaign list. You can check public records. If you expected another role, switch to the wallet the sponsor listed."}
+                  </p>
                   {s.phase === "Finalized" && (
                     <section className="phaseBox">
                       <h3>Settlement summary</h3>
                       <p>
-                        The beneficiary receives gifts plus the funded match.
-                        Any unused reserve returns to the sponsor.
+                        The beneficiary gets donations plus the sponsor’s match.
+                        The sponsor gets back any remaining matching funds.
                       </p>
                       <p>
                         {owner
@@ -965,8 +1026,8 @@ export default function Lab({ address: hash }: { address?: string }) {
                             : s.eligible
                               ? "You can check your own receipts. Only the recipients can check the amounts still due."
                               : "The amounts due are private to their recipients."}{" "}
-                        Finalized means calculated. Check the remaining amount
-                        and wallet balance to confirm payment.
+                        “Calculated” means the amounts are fixed. Payment is a
+                        separate step.
                       </p>
                     </section>
                   )}
@@ -975,16 +1036,16 @@ export default function Lab({ address: hash }: { address?: string }) {
                     <p>
                       Addresses, deadlines, participation and wrapping amounts
                       are public. Each contributor can read their own receipt.
-                      The sponsor can read the reserve and refund. The
+                      The sponsor can see their deposit and refund. The
                       beneficiary can read their payout. Totals can reveal an
                       individual gift in a small round.
                     </p>
                     <LinkOut href={etherscan + "address/" + String(r.target)}>
-                      Vault transaction history
+                      See this campaign’s transactions
                     </LinkOut>
                   </details>
                   <small>
-                    Vault · <Address value={String(r.target)} />
+                    Campaign address · <Address value={String(r.target)} />
                     <br />
                     Sponsor · <Address value={s.owner!} />
                     <br />
@@ -1015,9 +1076,9 @@ export default function Lab({ address: hash }: { address?: string }) {
                     Copy round link
                   </button>
                   <Note>
-                    1:1 matching up to actual funding. No minimum guaranteed.
-                    Wallets and timing are public. Do not send tokens directly
-                    to the vault.
+                    The sponsor adds up to one token per token donated. The
+                    match can be zero. Use the buttons here. Tokens sent
+                    directly to the campaign address may be lost.
                   </Note>
                   {deposit && (
                     <>
@@ -1030,8 +1091,10 @@ export default function Lab({ address: hash }: { address?: string }) {
                             Gifts are final.{" "}
                           </strong>
                         )}
-                        Spending permission lasts up to ten minutes. If it
-                        expires, refresh and renew before the window closes.
+                        Approval lets this campaign accept your next signed
+                        deposit. It does not send your tokens. Spending
+                        permission lasts up to ten minutes. If it expires,
+                        refresh and renew before the window closes.
                       </p>
                       {s.authorized ? (
                         <Note>
@@ -1049,10 +1112,17 @@ export default function Lab({ address: hash }: { address?: string }) {
                           onChange={(e) => setAmount(e.target.value)}
                         />
                       </label>
-                      {s.authorized && btn("Deposit")}
+                      {s.authorized ? (
+                        btn("Deposit")
+                      ) : (
+                        <small>
+                          Approve spending first. The button to send tokens will
+                          appear here after approval.
+                        </small>
+                      )}
                     </>
                   )}
-                  {(owner || s.eligible) && (
+                  {(owner || s.eligible) && s.authorized && (
                     <button
                       disabled={!!pending || !!busy}
                       className="link"
@@ -1124,7 +1194,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                       disabled={!!busy}
                       onClick={() => run(() => unlock("reserve"))}
                     >
-                      Check funded reserve
+                      Check matching funds
                     </button>
                   )}
                   {s.phase === "Finalized" && (owner || recipient) && (
@@ -1139,6 +1209,14 @@ export default function Lab({ address: hash }: { address?: string }) {
                         ? "Check remaining refund"
                         : "Check remaining payout"}
                     </button>
+                  )}
+                  {s.phase === "Finalized" && (owner || recipient) && (
+                    <p>
+                      Want to check a past payment? Your private receipt shows
+                      the original amount, what was paid and what remains. Your
+                      wallet may ask for a viewing signature. No tokens are
+                      sent.
+                    </p>
                   )}
                   {s.phase === "Finalized" && (owner || recipient) && (
                     <button
@@ -1163,19 +1241,37 @@ export default function Lab({ address: hash }: { address?: string }) {
                       className="claimPanel"
                       key={tx}
                     >
-                      <summary>Claim payout or return reserve</summary>
+                      <summary>
+                        {owner
+                          ? "Return my unused matching funds"
+                          : recipient
+                            ? "Send my payout"
+                            : "Send payment or refund"}
+                      </summary>
                       <p>
-                        Each action sends any remaining funds to the address
-                        fixed at deployment. Check your balance after
-                        confirmation before trying again.
+                        Anyone can start these payments. The money always goes
+                        to the wallets chosen at the start. Check what is still
+                        owed before repeating a payment.
                       </p>
                       {recipient && btn("Pay beneficiary")}
                       {owner && btn("Return reserve")}
-                      <details>
-                        <summary>Other settlement actions</summary>
-                        {!recipient && btn("Pay beneficiary")}
-                        {!owner && btn("Return reserve")}
-                      </details>
+                      {owner || recipient ? (
+                        <details>
+                          <summary>
+                            {owner
+                              ? "Send the beneficiary’s payment"
+                              : "Return unused funds to the sponsor"}
+                          </summary>
+                          {owner
+                            ? btn("Pay beneficiary")
+                            : btn("Return reserve")}
+                        </details>
+                      ) : (
+                        <>
+                          {btn("Pay beneficiary")}
+                          {btn("Return reserve")}
+                        </>
+                      )}
                     </details>
                   )}
                 </>
@@ -1204,9 +1300,9 @@ export default function Lab({ address: hash }: { address?: string }) {
                 </div>
               )}
               <p>
-                The connected wallet becomes the sponsor. Confirm the
-                beneficiary address before signing. Campaign terms are public
-                and permanent.
+                Your wallet is the sponsor. Choose one recipient and 1–50
+                donors. Use a different wallet for each role. Addresses and
+                deadlines become public and cannot be edited.
               </p>
               <form
                 onChange={() => setDraftError("")}
@@ -1227,6 +1323,9 @@ export default function Lab({ address: hash }: { address?: string }) {
               >
                 <label>
                   Beneficiary address
+                  <small>
+                    The wallet that receives all gifts and matching funds.
+                  </small>
                   <input
                     disabled={!!busy || !!pending}
                     maxLength={100}
@@ -1247,6 +1346,10 @@ export default function Lab({ address: hash }: { address?: string }) {
                 </label>
                 <label>
                   Funding window · minutes
+                  <small>
+                    Time for the sponsor to add funds before donations open.
+                    Choose 2 to 1,440 minutes.
+                  </small>
                   <input
                     type="number"
                     min={2}
@@ -1259,6 +1362,10 @@ export default function Lab({ address: hash }: { address?: string }) {
                 </label>
                 <label>
                   Donation window · minutes
+                  <small>
+                    Time donors have to give after funding ends. Choose 1 to
+                    43,200 minutes (30 days).
+                  </small>
                   <input
                     type="number"
                     min={1}
@@ -1294,7 +1401,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                   );
                   if (!isHash(id)) {
                     field.setCustomValidity(
-                      "Enter a Matchlock campaign link or a 0x deployment hash with 64 hex digits.",
+                      "Paste the complete Matchlock campaign link. A wallet address cannot open a campaign.",
                     );
                     field.reportValidity();
                     return;
@@ -1311,7 +1418,10 @@ export default function Lab({ address: hash }: { address?: string }) {
                     onChange={(e) => e.target.setCustomValidity("")}
                   />
                 </label>
-                <small>A deployment transaction hash also works.</small>
+                <small>
+                  You can also paste the 0x ID from the transaction that created
+                  the campaign.
+                </small>
                 <button className="ghost">Open campaign →</button>
               </form>
               <a href="#evidence">Inspect a completed round →</a>
@@ -1326,7 +1436,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         >
           <p>
             {confirm === "Deploy"
-              ? "Role addresses will be public. Opens in " +
+              ? "The sponsor, recipient and donor wallet addresses will be public. Opens in " +
                 delay +
                 " minutes for " +
                 duration +
@@ -1339,7 +1449,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                   .join(", ")
               : confirm === "Deposit"
                 ? (owner
-                    ? "Fund the reserve with up to "
+                    ? "Add matching funds of up to "
                     : "Gifts are final and may receive no match. Transfer up to ") +
                   amount +
                   " cUSDCMock to " +
@@ -1347,13 +1457,17 @@ export default function Lab({ address: hash }: { address?: string }) {
                   " for " +
                   s?.to
                 : confirm === "Authorize"
-                  ? "Allow the vault to pull confidential tokens for up to ten minutes. Only deposit requests you sign use this permission. Vault " +
+                  ? "Let this campaign move private tokens when you sign a deposit. Approval lasts up to ten minutes and ends when your window closes. This approval sends no tokens. Campaign address " +
                     String(r?.target)
                   : confirm === "Pay beneficiary"
                     ? "Send remaining payout to " + s?.to
                     : confirm === "Return reserve"
                       ? "Refund the outstanding balance to " + s?.owner
-                      : "Vault " + String(r?.target)}
+                      : confirm === "Revoke"
+                        ? "Cancel this campaign’s permission to take future deposits from your wallet. Existing gifts and matching funds stay in the campaign. Campaign address " +
+                          String(r?.target)
+                        : "Calculate the recipient’s payout and any refund for the sponsor. This fixes both amounts. A separate payment is required to send the tokens. Campaign address " +
+                          String(r?.target)}
           </p>
           {confirm === "Deploy" && (
             <>
@@ -1362,8 +1476,8 @@ export default function Lab({ address: hash }: { address?: string }) {
               </label>
               <p id="recipient-note">
                 The payout address cannot be changed. Enter the full address
-                again from the beneficiary’s trusted message. A match checks
-                spelling only.
+                again from the beneficiary’s trusted message. Matching addresses
+                do not verify who owns the wallet.
               </p>
               <input
                 id="confirm-recipient"
