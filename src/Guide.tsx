@@ -1,20 +1,20 @@
 const basic = [
-  [
-    "Sponsor",
-    "The person or group that sets money aside to match donations. Their budget is sometimes called the reserve.",
-  ],
+  ["Sponsor", "The person or group that sets money aside to match donations."],
   [
     "Donor",
     "Someone the sponsor invited to give. The full gift goes to the recipient even if the sponsor’s budget runs out.",
   ],
-  ["Beneficiary", "The recipient of all gifts plus the sponsor’s match."],
+  [
+    "Recipient",
+    "The person or organisation receiving the gifts and the sponsor’s match.",
+  ],
   [
     "Match",
     "The sponsor adds one token for each token given, up to their budget. If donors give 8 and the budget is 5, the recipient gets 13.",
   ],
   [
     "Payout and refund",
-    "The payout goes to the beneficiary. The refund returns only unused matching funds to the sponsor. Donors cannot take back a gift.",
+    "The payout goes to the recipient. The refund returns only unused matching funds to the sponsor. Donors cannot take back a gift.",
   ],
 ];
 const network = [

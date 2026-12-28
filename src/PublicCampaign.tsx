@@ -122,19 +122,29 @@ async function loadPublic(hash: string, signal: AbortSignal) {
   }
 }
 
-export function PublicCampaign({ hash }: { hash: string }) {
+export function PublicCampaign({
+  hash,
+  onVerified,
+}: {
+  hash: string;
+  onVerified: (verified: boolean) => void;
+}) {
   const [data, set] = useState<Awaited<ReturnType<typeof loadPublic>>>();
   const [error, fail] = useState("");
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
+    onVerified(false);
     set(undefined);
     fail("");
     const timeout = setTimeout(() => controller.abort(), 25000);
     loadPublic(hash, controller.signal)
       .then((value) => {
-        if (active) set(value);
+        if (active) {
+          set(value);
+          onVerified(true);
+        }
       })
       .catch((err) => {
         if (active)
@@ -150,7 +160,7 @@ export function PublicCampaign({ hash }: { hash: string }) {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [hash, attempt]);
+  }, [hash, attempt, onVerified]);
   return (
     <section
       className="card publicCampaign"
@@ -158,8 +168,14 @@ export function PublicCampaign({ hash }: { hash: string }) {
     >
       <div className="row">
         <h2>Campaign details</h2>
-        {(error || data) && (
-          <button className="link" onClick={() => retry((n) => n + 1)}>
+        {isHash(hash) && (error || data) && (
+          <button
+            className="link"
+            onClick={() => {
+              onVerified(false);
+              retry((n) => n + 1);
+            }}
+          >
             {error ? "Retry" : "Refresh details"}
           </button>
         )}
@@ -172,6 +188,11 @@ export function PublicCampaign({ hash }: { hash: string }) {
             <strong>{phaseLabel[data.phase]}</strong>
           ))}
       </div>
+      {error && (
+        <p>
+          <a href="#testnet">Enter a different campaign link →</a>
+        </p>
+      )}
       {data && (
         <>
           <dl>
@@ -180,7 +201,7 @@ export function PublicCampaign({ hash }: { hash: string }) {
               <dd>{data.sponsor}</dd>
             </div>
             <div>
-              <dt>Beneficiary</dt>
+              <dt>Recipient</dt>
               <dd>{data.recipient}</dd>
             </div>
             <div>
@@ -203,8 +224,9 @@ export function PublicCampaign({ hash }: { hash: string }) {
           </p>
           {data.phase === "Finalized" && (
             <p>
-              The amounts have been calculated. Only the recipients can check
-              what they were paid.
+              The amounts have been calculated. This does not confirm a
+              transfer. The recipient can check the payout and the sponsor can
+              check the refund with their own wallets.
             </p>
           )}
           <small>

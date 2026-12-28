@@ -139,6 +139,20 @@ export default function Lab({ address: hash }: { address?: string }) {
     [missing, setMissing] = useState(""),
     [pending, setPending] = useState("");
   const draft = useDraft();
+  const [start, chooseStart] = useState(() => !!draft.notice);
+  const [linkInput, setLinkInput] = useState("");
+  const [verified, setVerified] = useState(false);
+  const canConnect = !hash || (isHash(hash) && verified);
+  function chooseTask(create: boolean) {
+    chooseStart(create);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLInputElement>(
+          create ? ".campaignDraft input" : ".openCampaign input",
+        )
+        ?.focus(),
+    );
+  }
   const { to, list, delay, duration } = draft;
   const [index, setIndex] = useState("");
   const [accepted, accept] = useState(false);
@@ -164,7 +178,7 @@ export default function Lab({ address: hash }: { address?: string }) {
   const role = owner
     ? "Sponsor"
     : recipient
-      ? "Beneficiary"
+      ? "Recipient"
       : s?.eligible
         ? "Eligible donor"
         : "Observer";
@@ -302,6 +316,7 @@ export default function Lab({ address: hash }: { address?: string }) {
     }
   }
   async function connect() {
+    if (!canConnect) throw Error("Check the campaign link before connecting.");
     try {
       localStorage.getItem("ml-pending");
     } catch {
@@ -480,7 +495,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       Finalize:
         "Amounts calculated. The payout and any refund still need separate payments.",
       "Pay beneficiary":
-        "Payment request confirmed. The beneficiary can check the private receipt for the amount paid.",
+        "Payment request confirmed. The recipient can check the private receipt for the amount paid.",
       "Return reserve":
         "Refund request confirmed. The sponsor can check the private receipt for the amount returned.",
     };
@@ -515,7 +530,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       throw Error("Another transaction is pending. Refresh state first.");
     if (kind === "Deploy") {
       if (!accepted || !confirmsRecipient(to, repeat))
-        throw Error("Confirm the full beneficiary address before deploying.");
+        throw Error("Confirm the full recipient address before deploying.");
       await checkServices(s);
       await verifyAccount(eth(), s.account);
       if (localStorage.getItem(pendingKey))
@@ -645,7 +660,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       reveal(
         <section className="historyReceipt">
           <h3>
-            {owner ? "Sponsor refund" : "Beneficiary payout"} · {status}
+            {owner ? "Sponsor refund" : "Recipient payout"} · {status}
           </h3>
           <small>
             Campaign {address} · Block {history.block}
@@ -733,6 +748,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         Authorize: "Approve spending",
         Deposit: owner ? "Add matching funds" : "Send gift",
         Finalize: "Calculate payouts",
+        "Pay beneficiary": "Pay recipient",
         "Return reserve": "Refund sponsor",
         Revoke: "Remove spending permission",
         Deploy: "Create campaign",
@@ -775,29 +791,30 @@ export default function Lab({ address: hash }: { address?: string }) {
           {hash
             ? s
               ? "Check your role below. Only sign actions you understand. All amounts use test tokens."
-              : "Review the public details first. Connect your wallet below to check your role or view your own receipts."
+              : verified
+                ? "Check both addresses before connecting your wallet to see your role and receipts."
+                : "We check the campaign link before asking you to connect a wallet."
             : "Open a shared link or set up your own matching campaign. You can start without a wallet."}
         </p>
         <a href="#round">Try without a wallet →</a>
       </div>
       {!hash && (
-        <div className="dashboardChoices">
+        <div
+          className="dashboardChoices"
+          role="group"
+          aria-label="Campaign task"
+        >
           <button
-            className="ghost"
-            onClick={() =>
-              document
-                .querySelector<HTMLInputElement>(".openCampaign input")
-                ?.focus()
-            }
+            className={start ? "ghost" : ""}
+            aria-pressed={!start}
+            onClick={() => chooseTask(false)}
           >
             Open a campaign
           </button>
           <button
-            onClick={() =>
-              document
-                .querySelector<HTMLInputElement>(".campaignDraft input")
-                ?.focus()
-            }
+            className={!start ? "ghost" : ""}
+            aria-pressed={start}
+            onClick={() => chooseTask(true)}
           >
             Start a campaign
           </button>
@@ -808,10 +825,12 @@ export default function Lab({ address: hash }: { address?: string }) {
           All campaigns
         </a>
       )}
-      {hash && !s && <PublicCampaign hash={hash} />}
+      {hash && !s && <PublicCampaign hash={hash} onVerified={setVerified} />}
       <Guide testnet />
-      <div className={hash ? undefined : "dashGrid"}>
-        {!hash && (
+      <div
+        className={hash ? undefined : start ? "dashGrid creating" : "dashGrid"}
+      >
+        {!hash && !start && (
           <section className="card openCampaign" id="open-campaign">
             <h2>Open a campaign</h2>
             <form
@@ -841,7 +860,11 @@ export default function Lab({ address: hash }: { address?: string }) {
                   name="deployment"
                   required
                   placeholder="https://…/#testnet/0x…"
-                  onChange={(e) => e.target.setCustomValidity("")}
+                  value={linkInput}
+                  onChange={(e) => {
+                    setLinkInput(e.target.value);
+                    e.target.setCustomValidity("");
+                  }}
                 />
               </label>
               <small>
@@ -855,474 +878,487 @@ export default function Lab({ address: hash }: { address?: string }) {
             </a>
           </section>
         )}
-        <section className="card walletPanel" id="wallet-panel">
-          <div className="row">
-            <h2 className="minorTitle">Wallet</h2>
-            <button
-              className="small"
-              disabled={!!busy}
-              onClick={() => run(connect)}
-            >
-              {s ? "Refresh state" : "Connect wallet"}
-            </button>
-          </div>
-          {!s && (
-            <p>
-              Use a separate test wallet. You need tBNB to pay network fees. Get
-              it free from the faucet below. Never send real money.
-            </p>
-          )}
-          {s && (
-            <details className="shelf">
-              <summary>Network and service checks</summary>
-              <p>
-                Check whether your wallet, test tokens and the Zama privacy
-                service are ready. This check needs no signature and moves no
-                funds.
-              </p>
-              <button
-                type="button"
-                className="ghost"
-                disabled={!!busy || !!pending}
-                onClick={() => run(() => checkServices(s))}
-              >
-                Check connection
-              </button>
-            </details>
-          )}
-          {health && <p role="status">{health}</p>}
-          <div className="tokenPanel">
+        {canConnect && (
+          <section className="card walletPanel" id="wallet-panel">
             <div className="row">
+              <h2 className="minorTitle">Wallet</h2>
               <button
-                className="ghost"
-                aria-expanded={setup}
-                onClick={() => setSetup(!setup)}
-              >
-                {setup ? "Hide token setup" : "Get test tokens"}
-              </button>
-              <LinkOut href={faucet}>tBNB faucet</LinkOut>
-            </div>
-            {setup && (
-              <p>
-                Faucet requires a mainnet balance?{" "}
-                <LinkOut href="https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/">
-                  See official support options
-                </LinkOut>
-              </p>
-            )}
-            {setup &&
-              (s ? (
-                <TestTokens
-                  key={s.account}
-                  wallet={s}
-                  run={run}
-                  track={track}
-                  disabled={!!pending || !!busy}
-                />
-              ) : (
-                <p>
-                  Connect your test wallet first. If you plan to give or match
-                  donations, we’ll guide you through creating private test
-                  tokens here.
-                </p>
-              ))}
-          </div>
-          {pending && (
-            <p>
-              {txlink(pending.split(":")[1])}{" "}
-              {s && (
-                <button
-                  className="link"
-                  disabled={!!busy}
-                  onClick={() => run(check)}
-                >
-                  Check pending transaction
-                </button>
-              )}
-            </p>
-          )}
-          {pending && missing === pending && (
-            <details className="shelf">
-              <summary>Was this transaction dropped or replaced?</summary>
-              <p>
-                Check the wallet activity and explorer first. A missing receipt
-                can still arrive. Clearing this reminder cannot cancel a
-                transfer. Never repeat a deposit until you know its result.
-              </p>
-              <button
+                className="small"
                 disabled={!!busy}
-                className="ghost"
-                onClick={() => {
-                  clearPending(pending);
-                  setMissing("");
-                  setError("");
-                  active.current = false;
-                  setSession(undefined);
-                  setStatus(
-                    "Reminder cleared. Reconnect and check the latest receipt before signing again.",
-                  );
-                }}
+                onClick={() => run(connect)}
               >
-                I checked the wallet · clear reminder
+                {s ? "Refresh state" : "Connect wallet"}
               </button>
-            </details>
-          )}
-          <div role="status" className={busy ? "working" : undefined}>
-            {busy || status}
-            {busy && <progress aria-label="Processing wallet action" />}
-          </div>
-          {syncWarning && <p role="status">{syncWarning}</p>}
-          {error && <p role="alert">{error}</p>}
-          {tx && !pending && txlink(tx)}
-          {s && hash && isHash(hash) && (
-            <p>Campaign creation · {txlink(hash)}</p>
-          )}
-          {latest && isHash(latest) && !hash && (
-            <p>
-              <a href={"#testnet/" + latest}>
-                Open the last campaign you created →
-              </a>
-            </p>
-          )}
-          {s && (
-            <>
-              <small>Connected · {s.account}</small>
-              <ul className="readiness">
-                <li>BSC testnet connected</li>
-                <li>
-                  {s.gas > 0n ? "Test gas available" : "Get tBNB for gas"}
-                </li>
-                <li>
-                  {health.startsWith("Last check passed")
-                    ? "Service check passed"
-                    : "Check services before signing"}
-                </li>
-              </ul>
-              <div className="line">
-                Test gas balance <b>{formatEther(s.gas)} tBNB</b>
+            </div>
+            {!s && (
+              <div>
+                <p>
+                  {hash
+                    ? "Connect the wallet invited to this campaign. Viewing public details requires no wallet."
+                    : start
+                      ? "Connect the sponsor wallet when you’re ready to review the campaign."
+                      : "You can preview a link above without connecting. Connect to find campaigns saved on this device."}
+                </p>
+                <small>
+                  Use a separate test wallet. Only transactions require tBNB for
+                  fees. Never send real money.
+                </small>
               </div>
-              {s.gas === 0n && (
-                <Note>
-                  No test gas. This wallet can read the round but cannot pay for
-                  transactions.
-                </Note>
+            )}
+            {s && (
+              <details className="shelf">
+                <summary>Network and service checks</summary>
+                <p>
+                  Check whether your wallet, test tokens and the Zama privacy
+                  service are ready. This check needs no signature and moves no
+                  funds.
+                </p>
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={!!busy || !!pending}
+                  onClick={() => run(() => checkServices(s))}
+                >
+                  Check connection
+                </button>
+              </details>
+            )}
+            {health && <p role="status">{health}</p>}
+            <div className="tokenPanel">
+              <div className="row">
+                <button
+                  className="ghost"
+                  aria-expanded={setup}
+                  onClick={() => setSetup(!setup)}
+                >
+                  {setup ? "Hide token setup" : "Get test tokens"}
+                </button>
+                <LinkOut href={faucet}>tBNB faucet</LinkOut>
+              </div>
+              {setup && (
+                <p>
+                  If the faucet requires a mainnet balance, check the
+                  alternatives before buying anything. The sample is free.{" "}
+                  <LinkOut href="https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/">
+                    See official support options
+                  </LinkOut>
+                </p>
               )}
-              <LinkOut href={etherscan + "address/" + token}>
-                Inspect cUSDCMock
-              </LinkOut>
-              <RoundShelf
-                key={s.account}
-                account={s.account}
-                hash={hash}
-                role={role}
-                end={s.end}
-              />
-              {hash && r && (
-                <>
-                  <h2>{phaseLabel[s.phase!] ?? s.phase}</h2>
-                  {(s.phase === "Funding" || s.phase === "Open") && (
-                    <Countdown
-                      target={s.phase === "Funding" ? s.start! : s.end!}
-                      opening={s.phase === "Funding"}
-                      clock={s.clock!}
-                    />
-                  )}
-                  <Note>
-                    {s.phase === "Funding"
-                      ? owner
-                        ? s.n
-                          ? "Select Check matching funds to see what arrived before adding more."
-                          : "Approve spending, add matching funds and check your deposit before donations open. Approval alone adds no money."
-                        : "The sponsor can add matching funds now. Donations open when the timer ends."
-                      : s.phase === "Open"
-                        ? s.eligible
-                          ? s.n
-                            ? "View your latest contribution before sending another gift."
-                            : "Approve spending, send your gift, then view your contribution to check what arrived."
-                          : "Only approved donors can give now. After the deadline, anyone can calculate the payments."
-                        : s.phase === "Ready to close"
-                          ? "Choose Calculate payouts once to determine the payout and refund."
-                          : "The amounts have been calculated. Sending a payment again still costs a network fee, even if nothing is left to pay."}
-                  </Note>
-                  <p>Role · {role}</p>
+              {setup &&
+                (s ? (
+                  <TestTokens
+                    key={s.account}
+                    wallet={s}
+                    run={run}
+                    track={track}
+                    disabled={!!pending || !!busy}
+                  />
+                ) : (
                   <p>
-                    {owner
-                      ? "You provide the matching funds and get back any amount left over."
-                      : recipient
-                        ? "You receive donations and the sponsor’s match. You do not need to deposit anything."
-                        : s.eligible
-                          ? "You can give while donations are open and review your own gifts."
-                          : "This wallet is not on the campaign list. You can check public records. If you expected another role, switch to the wallet the sponsor listed."}
+                    Connect your test wallet first. If you plan to give or match
+                    donations, we’ll guide you through creating private test
+                    tokens here.
                   </p>
-                  {s.phase === "Finalized" && (
-                    <section className="phaseBox">
-                      <h3>Settlement summary</h3>
-                      <p>
-                        The beneficiary gets donations plus the sponsor’s match.
-                        The sponsor gets back any remaining matching funds.
-                      </p>
-                      <p>
-                        {owner
-                          ? "Check your remaining refund before claiming."
-                          : recipient
-                            ? "Check your remaining payout before claiming."
-                            : s.eligible
-                              ? "You can check your own receipts. Only the recipients can check the amounts still due."
-                              : "The amounts due are private to their recipients."}{" "}
-                        “Calculated” means the amounts are fixed. Payment is a
-                        separate step.
-                      </p>
-                    </section>
-                  )}
-                  <details className="shelf">
-                    <summary>Who can see what?</summary>
-                    <p>
-                      Addresses, deadlines, participation and wrapping amounts
-                      are public. Each contributor can read their own receipt.
-                      The sponsor can see their deposit and refund. The
-                      beneficiary can read their payout. Totals can reveal an
-                      individual gift in a small round.
-                    </p>
-                    <LinkOut href={etherscan + "address/" + String(r.target)}>
-                      See this campaign’s transactions
-                    </LinkOut>
-                  </details>
-                  <small>
-                    Campaign address · <Address value={String(r.target)} />
-                    <br />
-                    Sponsor · <Address value={s.owner!} />
-                    <br />
-                    Beneficiary · <Address value={s.to!} />
-                    <br />
-                    Opens {new Date(s.start! * 1000).toLocaleString()}
-                    <br />
-                    Closes {new Date(s.end! * 1000).toLocaleString()}
-                  </small>
+                ))}
+            </div>
+            {pending && (
+              <p>
+                {txlink(pending.split(":")[1])}{" "}
+                {s && (
                   <button
                     className="link"
-                    onClick={() =>
-                      run(async () => {
-                        try {
-                          await navigator.clipboard.writeText(location.href);
-                        } catch {
-                          setStatus(
-                            "Copy the full round URL from your browser address bar.",
-                          );
-                          return;
-                        }
-                        setStatus(
-                          "Link copied. Recipients should verify the terms.",
-                        );
-                      })
-                    }
+                    disabled={!!busy}
+                    onClick={() => run(check)}
                   >
-                    Copy round link
+                    Check pending transaction
                   </button>
+                )}
+              </p>
+            )}
+            {pending && missing === pending && (
+              <details className="shelf">
+                <summary>Was this transaction dropped or replaced?</summary>
+                <p>
+                  Check the wallet activity and explorer first. A missing
+                  receipt can still arrive. Clearing this reminder cannot cancel
+                  a transfer. Never repeat a deposit until you know its result.
+                </p>
+                <button
+                  disabled={!!busy}
+                  className="ghost"
+                  onClick={() => {
+                    clearPending(pending);
+                    setMissing("");
+                    setError("");
+                    active.current = false;
+                    setSession(undefined);
+                    setStatus(
+                      "Reminder cleared. Reconnect and check the latest receipt before signing again.",
+                    );
+                  }}
+                >
+                  I checked the wallet · clear reminder
+                </button>
+              </details>
+            )}
+            <div role="status" className={busy ? "working" : undefined}>
+              {busy || status}
+              {busy && <progress aria-label="Processing wallet action" />}
+            </div>
+            {syncWarning && <p role="status">{syncWarning}</p>}
+            {error && <p role="alert">{error}</p>}
+            {tx && !pending && txlink(tx)}
+            {s && hash && isHash(hash) && (
+              <p>Campaign creation · {txlink(hash)}</p>
+            )}
+            {latest && isHash(latest) && !hash && (
+              <p>
+                <a href={"#testnet/" + latest}>
+                  Open the last campaign you created →
+                </a>
+              </p>
+            )}
+            {s && (
+              <>
+                <small>Connected · {s.account}</small>
+                <ul className="readiness">
+                  <li>BSC testnet connected</li>
+                  <li>
+                    {s.gas > 0n ? "Test gas available" : "Get tBNB for gas"}
+                  </li>
+                  <li>
+                    {health.startsWith("Last check passed")
+                      ? "Service check passed"
+                      : "Check services before signing"}
+                  </li>
+                </ul>
+                <div className="line">
+                  Test gas balance <b>{formatEther(s.gas)} tBNB</b>
+                </div>
+                {s.gas === 0n && (
                   <Note>
-                    The sponsor adds up to one token per token donated. The
-                    match can be zero. Use the buttons here. Tokens sent
-                    directly to the campaign address may be lost.
+                    No test gas. This wallet can read the round but cannot pay
+                    for transactions.
                   </Note>
-                  {deposit && (
-                    <>
+                )}
+                <LinkOut href={etherscan + "address/" + token}>
+                  Inspect cUSDCMock
+                </LinkOut>
+                <RoundShelf
+                  key={s.account}
+                  account={s.account}
+                  hash={hash}
+                  role={role}
+                  end={s.end}
+                />
+                {hash && r && (
+                  <>
+                    <h2>{phaseLabel[s.phase!] ?? s.phase}</h2>
+                    {(s.phase === "Funding" || s.phase === "Open") && (
+                      <Countdown
+                        target={s.phase === "Funding" ? s.start! : s.end!}
+                        opening={s.phase === "Funding"}
+                        clock={s.clock!}
+                      />
+                    )}
+                    <Note>
+                      {s.phase === "Funding"
+                        ? owner
+                          ? s.n
+                            ? "Select Check matching funds to see what arrived before adding more."
+                            : "Approve spending, add matching funds and check your deposit before donations open. Approval alone adds no money."
+                          : "The sponsor can add matching funds now. Donations open when the timer ends."
+                        : s.phase === "Open"
+                          ? s.eligible
+                            ? s.n
+                              ? "View your latest contribution before sending another gift."
+                              : "Approve spending, send your gift, then view your contribution to check what arrived."
+                            : "Only approved donors can give now. After the deadline, anyone can calculate the payments."
+                          : s.phase === "Ready to close"
+                            ? "Choose Calculate payouts once to determine the payout and refund."
+                            : "The amounts have been calculated. Sending a payment again still costs a network fee, even if nothing is left to pay."}
+                    </Note>
+                    <p>Role · {role}</p>
+                    <p>
+                      {owner
+                        ? "You provide the matching funds and get back any amount left over."
+                        : recipient
+                          ? "You receive donations and the sponsor’s match. You do not need to deposit anything."
+                          : s.eligible
+                            ? "You can give while donations are open and review your own gifts."
+                            : "This wallet is not on the campaign list. You can check public records. If you expected another role, switch to the wallet the sponsor listed."}
+                    </p>
+                    {s.phase === "Finalized" && (
+                      <section className="phaseBox">
+                        <h3>Settlement summary</h3>
+                        <p>
+                          The recipient gets donations plus the sponsor’s match.
+                          The sponsor gets back any remaining matching funds.
+                        </p>
+                        <p>
+                          {owner
+                            ? "Check your remaining refund before claiming."
+                            : recipient
+                              ? "Check your remaining payout before claiming."
+                              : s.eligible
+                                ? "You can check your own receipts. Only the recipients can check the amounts still due."
+                                : "The amounts due are private to their recipients."}{" "}
+                          “Calculated” means the amounts are fixed. Payment is a
+                          separate step.
+                        </p>
+                      </section>
+                    )}
+                    <details className="shelf">
+                      <summary>Who can see what?</summary>
                       <p>
-                        {!owner && (
-                          <strong>
-                            {s.sponsorAttempts === 0n
-                              ? "No sponsor deposit was recorded. This gift will receive no match."
-                              : "A sponsor deposit was attempted. Its value is private and could be zero."}{" "}
-                            Gifts are final.{" "}
-                          </strong>
-                        )}
-                        Approval lets this campaign accept your next signed
-                        deposit. It does not send your tokens. Spending
-                        permission lasts up to ten minutes. If it expires,
-                        refresh and renew before the window closes.
+                        Addresses, deadlines, participation and wrapping amounts
+                        are public. Each contributor can read their own receipt.
+                        The sponsor can see their deposit and refund. The
+                        recipient can read their payout. Totals can reveal an
+                        individual gift in a small round.
                       </p>
-                      {s.authorized ? (
-                        <Note>
-                          Permission was active at the last refresh. We check
-                          again before sending.
-                        </Note>
-                      ) : (
-                        btn("Authorize")
-                      )}
-                      <label>
-                        Amount · cUSDCMock
-                        <input
-                          value={amount}
-                          inputMode="decimal"
-                          onChange={(e) => setAmount(e.target.value)}
-                        />
-                      </label>
-                      {s.authorized ? (
-                        btn("Deposit")
-                      ) : (
-                        <small>
-                          Approve spending first. The button to send tokens will
-                          appear here after approval.
-                        </small>
-                      )}
-                    </>
-                  )}
-                  {(owner || s.eligible) && s.authorized && (
+                      <LinkOut href={etherscan + "address/" + String(r.target)}>
+                        See this campaign’s transactions
+                      </LinkOut>
+                    </details>
+                    <small>
+                      Campaign address · <Address value={String(r.target)} />
+                      <br />
+                      Sponsor · <Address value={s.owner!} />
+                      <br />
+                      Recipient · <Address value={s.to!} />
+                      <br />
+                      Opens {new Date(s.start! * 1000).toLocaleString()}
+                      <br />
+                      Closes {new Date(s.end! * 1000).toLocaleString()}
+                    </small>
                     <button
-                      disabled={!!pending || !!busy}
                       className="link"
-                      onClick={() => review("Revoke")}
-                    >
-                      Remove spending permission
-                    </button>
-                  )}
-                  {s.phase === "Ready to close" && btn("Finalize")}
-                  {s.n! > 0n && (
-                    <>
-                      <label>
-                        My receipt number · 0 to {String(s.n! - 1n)}
-                        <input
-                          value={index}
-                          disabled={!!busy}
-                          inputMode="numeric"
-                          onChange={(e) => {
-                            reveal("");
-                            setIndex(e.target.value);
-                          }}
-                        />
-                      </label>
-                      {s.n! > 1n && (
-                        <div className="receiptNav">
-                          <button
-                            disabled={
-                              !!busy || selected === null || selected === 0n
-                            }
-                            onClick={() => chooseReceipt(selected! - 1n)}
-                          >
-                            Previous
-                          </button>
-                          <button
-                            disabled={
-                              !!busy ||
-                              selected === null ||
-                              selected + 1n >= s.n!
-                            }
-                            onClick={() => chooseReceipt(selected! + 1n)}
-                          >
-                            Next
-                          </button>
-                          <button
-                            disabled={!!busy || selected === s.n! - 1n}
-                            onClick={() => chooseReceipt(s.n! - 1n)}
-                          >
-                            Latest
-                          </button>
-                        </div>
-                      )}
-                      {selected === null && (
-                        <small>
-                          Enter a whole receipt number from 0 to{" "}
-                          {String(s.n! - 1n)}.
-                        </small>
-                      )}
-                      <button
-                        disabled={!!busy || selected === null}
-                        onClick={() => run(() => unlock("receipt"))}
-                      >
-                        {owner ? "View my deposit" : "View my contribution"}
-                      </button>
-                    </>
-                  )}
-                  {owner && (
-                    <button
-                      className="ghost wide"
-                      disabled={!!busy}
-                      onClick={() => run(() => unlock("reserve"))}
-                    >
-                      Check matching funds
-                    </button>
-                  )}
-                  {s.phase === "Finalized" && (owner || recipient) && (
-                    <button
-                      className="ghost wide"
-                      disabled={!!busy}
                       onClick={() =>
-                        run(() => unlock(owner ? "unused" : "due"))
+                        run(async () => {
+                          try {
+                            await navigator.clipboard.writeText(location.href);
+                          } catch {
+                            setStatus(
+                              "Copy the full round URL from your browser address bar.",
+                            );
+                            return;
+                          }
+                          setStatus(
+                            "Link copied. Recipients should verify the terms.",
+                          );
+                        })
                       }
                     >
-                      {owner
-                        ? "Check remaining refund"
-                        : "Check remaining payout"}
+                      Copy round link
                     </button>
-                  )}
-                  {s.phase === "Finalized" && (owner || recipient) && (
-                    <p>
-                      Want to check a past payment? Your private receipt shows
-                      the original amount, what was paid and what remains. Your
-                      wallet may ask for a viewing signature. No tokens are
-                      sent.
-                    </p>
-                  )}
-                  {s.phase === "Finalized" && (owner || recipient) && (
-                    <button
-                      className="wide"
-                      disabled={!!busy}
-                      onClick={() => run(historyReceipt)}
-                    >
-                      View private settlement receipt
-                    </button>
-                  )}
-                  {result && (
-                    <div className="liveResult">
-                      {result}{" "}
-                      <button className="link" onClick={() => reveal("")}>
-                        Hide
+                    <Note>
+                      The sponsor adds up to one token per token donated. The
+                      match can be zero. Use the buttons here. Tokens sent
+                      directly to the campaign address may be lost.
+                    </Note>
+                    {deposit && (
+                      <>
+                        <p>
+                          {!owner && (
+                            <strong>
+                              {s.sponsorAttempts === 0n
+                                ? "No sponsor deposit was recorded. This gift will receive no match."
+                                : "A sponsor deposit was attempted. Its value is private and could be zero."}{" "}
+                              Your whole gift goes to the recipient even if the
+                              match is zero. You cannot take it back.{" "}
+                            </strong>
+                          )}
+                          Approval lets this campaign accept your next signed
+                          deposit. It does not send your tokens. Spending
+                          permission lasts up to ten minutes. If it expires,
+                          refresh and renew before the window closes.
+                        </p>
+                        {s.authorized ? (
+                          <Note>
+                            Permission was active at the last refresh. We check
+                            again before sending.
+                          </Note>
+                        ) : (
+                          btn("Authorize")
+                        )}
+                        <label>
+                          Amount · cUSDCMock
+                          <input
+                            value={amount}
+                            inputMode="decimal"
+                            onChange={(e) => setAmount(e.target.value)}
+                          />
+                        </label>
+                        {s.authorized ? (
+                          btn("Deposit")
+                        ) : (
+                          <small>
+                            Approve spending first. The button to send tokens
+                            will appear here after approval.
+                          </small>
+                        )}
+                      </>
+                    )}
+                    {(owner || s.eligible) && s.authorized && (
+                      <button
+                        disabled={!!pending || !!busy}
+                        className="link"
+                        onClick={() => review("Revoke")}
+                      >
+                        Remove spending permission
                       </button>
-                    </div>
-                  )}
-                  {s.phase === "Finalized" && (
-                    <details
-                      open={owner || recipient}
-                      className="claimPanel"
-                      key={tx}
-                    >
-                      <summary>
+                    )}
+                    {s.phase === "Ready to close" && btn("Finalize")}
+                    {s.n! > 0n && (
+                      <>
+                        <label>
+                          My receipt number · 0 to {String(s.n! - 1n)}
+                          <input
+                            value={index}
+                            disabled={!!busy}
+                            inputMode="numeric"
+                            onChange={(e) => {
+                              reveal("");
+                              setIndex(e.target.value);
+                            }}
+                          />
+                        </label>
+                        {s.n! > 1n && (
+                          <div className="receiptNav">
+                            <button
+                              disabled={
+                                !!busy || selected === null || selected === 0n
+                              }
+                              onClick={() => chooseReceipt(selected! - 1n)}
+                            >
+                              Previous
+                            </button>
+                            <button
+                              disabled={
+                                !!busy ||
+                                selected === null ||
+                                selected + 1n >= s.n!
+                              }
+                              onClick={() => chooseReceipt(selected! + 1n)}
+                            >
+                              Next
+                            </button>
+                            <button
+                              disabled={!!busy || selected === s.n! - 1n}
+                              onClick={() => chooseReceipt(s.n! - 1n)}
+                            >
+                              Latest
+                            </button>
+                          </div>
+                        )}
+                        {selected === null && (
+                          <small>
+                            Enter a whole receipt number from 0 to{" "}
+                            {String(s.n! - 1n)}.
+                          </small>
+                        )}
+                        <button
+                          disabled={!!busy || selected === null}
+                          onClick={() => run(() => unlock("receipt"))}
+                        >
+                          {owner ? "View my deposit" : "View my contribution"}
+                        </button>
+                      </>
+                    )}
+                    {owner && (
+                      <button
+                        className="ghost wide"
+                        disabled={!!busy}
+                        onClick={() => run(() => unlock("reserve"))}
+                      >
+                        Check matching funds
+                      </button>
+                    )}
+                    {s.phase === "Finalized" && (owner || recipient) && (
+                      <button
+                        className="ghost wide"
+                        disabled={!!busy}
+                        onClick={() =>
+                          run(() => unlock(owner ? "unused" : "due"))
+                        }
+                      >
                         {owner
-                          ? "Return my unused matching funds"
-                          : recipient
-                            ? "Send my payout"
-                            : "Send payment or refund"}
-                      </summary>
+                          ? "Check remaining refund"
+                          : "Check remaining payout"}
+                      </button>
+                    )}
+                    {s.phase === "Finalized" && (owner || recipient) && (
                       <p>
-                        Anyone can start these payments. The money always goes
-                        to the wallets chosen at the start. Check what is still
-                        owed before repeating a payment.
+                        Want to check a past payment? Your private receipt shows
+                        the original amount, what was paid and what remains.
+                        Your wallet may ask for a viewing signature. No tokens
+                        are sent.
                       </p>
-                      {recipient && btn("Pay beneficiary")}
-                      {owner && btn("Return reserve")}
-                      {owner || recipient ? (
-                        <details>
-                          <summary>
-                            {owner
-                              ? "Send the beneficiary’s payment"
-                              : "Return unused funds to the sponsor"}
-                          </summary>
+                    )}
+                    {s.phase === "Finalized" && (owner || recipient) && (
+                      <button
+                        className="wide"
+                        disabled={!!busy}
+                        onClick={() => run(historyReceipt)}
+                      >
+                        View private settlement receipt
+                      </button>
+                    )}
+                    {result && (
+                      <div className="liveResult">
+                        {result}{" "}
+                        <button className="link" onClick={() => reveal("")}>
+                          Hide
+                        </button>
+                      </div>
+                    )}
+                    {s.phase === "Finalized" && (
+                      <details
+                        open={owner || recipient}
+                        className="claimPanel"
+                        key={tx}
+                      >
+                        <summary>
                           {owner
-                            ? btn("Pay beneficiary")
-                            : btn("Return reserve")}
-                        </details>
-                      ) : (
-                        <>
-                          {btn("Pay beneficiary")}
-                          {btn("Return reserve")}
-                        </>
-                      )}
-                    </details>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </section>
-        {!hash && (
+                            ? "Return my unused matching funds"
+                            : recipient
+                              ? "Send my payout"
+                              : "Send payment or refund"}
+                        </summary>
+                        <p>
+                          Anyone can start these payments. The money always goes
+                          to the wallets chosen at the start. Check what is
+                          still owed before repeating a payment.
+                        </p>
+                        {recipient && btn("Pay beneficiary")}
+                        {owner && btn("Return reserve")}
+                        {owner || recipient ? (
+                          <details>
+                            <summary>
+                              {owner
+                                ? "Send the recipient’s payment"
+                                : "Return unused funds to the sponsor"}
+                            </summary>
+                            {owner
+                              ? btn("Pay beneficiary")
+                              : btn("Return reserve")}
+                          </details>
+                        ) : (
+                          <>
+                            {btn("Pay beneficiary")}
+                            {btn("Return reserve")}
+                          </>
+                        )}
+                      </details>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </section>
+        )}
+        {!hash && start && (
           <>
             <section className="card campaignDraft">
               <h2>Start a campaign</h2>
@@ -1365,7 +1401,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                 }}
               >
                 <label>
-                  Beneficiary address
+                  Recipient address
                   <small>
                     The wallet that receives all gifts and matching funds.
                   </small>
@@ -1433,7 +1469,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                         ?.focus()
                     }
                   >
-                    Go to wallet to connect as sponsor ↑
+                    Connect the sponsor wallet to continue
                   </button>
                 )}
                 <button className="wide" disabled={!s || !!pending || !!busy}>
@@ -1455,7 +1491,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                 delay +
                 " minutes for " +
                 duration +
-                " minutes. Beneficiary " +
+                " minutes. Recipient " +
                 to +
                 ". Approved donors · " +
                 list
@@ -1465,7 +1501,7 @@ export default function Lab({ address: hash }: { address?: string }) {
               : confirm === "Deposit"
                 ? (owner
                     ? "Add matching funds of up to "
-                    : "Gifts are final and may receive no match. Transfer up to ") +
+                    : "Your gift is final. The recipient keeps it even if the sponsor adds nothing. Send up to ") +
                   amount +
                   " cUSDCMock to " +
                   String(r?.target) +
@@ -1487,11 +1523,11 @@ export default function Lab({ address: hash }: { address?: string }) {
           {confirm === "Deploy" && (
             <>
               <label htmlFor="confirm-recipient">
-                Confirm beneficiary address
+                Confirm recipient address
               </label>
               <p id="recipient-note">
                 The payout address cannot be changed. Enter the full address
-                again from the beneficiary’s trusted message. Matching addresses
+                again from the recipient’s trusted message. Matching addresses
                 do not verify who owns the wallet.
               </p>
               <input

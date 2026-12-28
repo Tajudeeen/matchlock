@@ -53,7 +53,8 @@ try {
     },
   );
   await page.goto("http://127.0.0.1:4182/#testnet");
-  const beneficiary = page.getByLabel("Beneficiary address");
+  await page.getByRole("button", { name: "Start a campaign" }).click();
+  const beneficiary = page.getByLabel("Recipient address");
   await beneficiary.fill("0x" + "2".repeat(40));
   await page.getByText("Connect wallet").click();
   await page.getByText(/No test gas/).waitFor();
@@ -74,7 +75,7 @@ try {
     (await page.locator("dialog").innerText()).includes("0x" + "3".repeat(40)),
   );
   const proceed = page.getByText("Continue to wallet");
-  const repeat = page.getByLabel("Confirm beneficiary address");
+  const repeat = page.getByLabel("Confirm recipient address");
   assert.ok(await proceed.isDisabled());
   await repeat.fill("0x" + "3".repeat(40));
   assert.ok(await proceed.isDisabled());

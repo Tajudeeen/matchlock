@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const viewers = ["Public", "Donor A", "Sponsor", "Beneficiary"];
+const viewers = ["Public", "Donor A", "Sponsor", "Recipient"];
 const rows = [
   ["Donor A · receipt", "80", 1],
   ["Donor B · receipt", "270", -1],
@@ -56,17 +56,17 @@ export function Visibility() {
             "Anyone can see wallet addresses and times. Individual gift amounts are hidden.",
             "Donor A can open their own receipt. Donor B has the same access to their own gift.",
             "The sponsor sees their deposit and refund. Subtracting the refund tells them how much they matched.",
-            "The beneficiary receives the gifts and the match. With few donors, totals may give away a gift.",
+            "The recipient receives the gifts and the match. With few donors, totals may give away a gift.",
           ][viewer]
         }
       </p>
       <details>
         <summary>How encrypted settlement works</summary>
         <p>
-          The vault uses Zama to compare gifts with the reserve while both stay
-          encrypted. It adds the smaller amount to gifts for the beneficiary and
-          subtracts it from the reserve for the sponsor. After each claim it
-          subtracts only what moved.
+          The vault uses Zama to compare gifts with the matching budget while
+          both stay encrypted. It adds the smaller amount to gifts for the
+          recipient and subtracts it from the matching budget for the sponsor.
+          After each claim it subtracts only what moved.
         </p>
         <p>
           In this example 350 in gifts earns 350 in matching funds. The payout

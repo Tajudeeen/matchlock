@@ -64,7 +64,7 @@ export function terms(
     new Set(all).size !== all.length
   )
     throw Error(
-      "Use separate sponsor, beneficiary and donor accounts. Check for duplicates, zero or token addresses.",
+      "Use separate sponsor, recipient and donor accounts. Check for duplicates, zero or token addresses.",
     );
   return { recipient, donors: approved };
 }

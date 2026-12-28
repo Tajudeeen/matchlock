@@ -2,22 +2,9 @@
 
 Matchlock helps a sponsor match donations without publishing each donor’s gift amount. The sponsor sets a budget. Donors give to one recipient. The recipient gets the gifts plus the match, and the sponsor gets back any unused budget.
 
-If donors give 350 and the sponsor sets aside 500, the recipient gets 700 and the sponsor gets back 150. If donors give 600, the recipient gets 1,100 and the sponsor gets nothing back.
+[**Try the sample**](https://matchlock-esde.onrender.com/#round) · [**Preview a real testnet campaign**](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) · [**Open dashboard**](https://matchlock-esde.onrender.com/#testnet)
 
-**Practice only.** You can try every role without a wallet. The network version uses test tokens. Addresses, timing and token conversions are public. In a small campaign, someone may still work out a gift from the totals.
-
-[**Try Matchlock without a wallet**](https://matchlock-esde.onrender.com/#round) · [Inspect three completed rounds](https://matchlock-esde.onrender.com/#evidence) · [Launch on BSC testnet](https://matchlock-esde.onrender.com/#testnet)
-
-**BNB Privacy Hackathon · Zama track · BSC testnet only.** Solidity, Zama FHE, confidential tokens, React and TypeScript.
-
-[Evidence for the problem and alternatives](docs/field-guide.md) · [Settlement diagrams, costs and mainnet gates](docs/production.md) · [Internal review](docs/release-review.md)
-
-## Choose your starting point
-
-- **First visit** — [Try the sample](https://matchlock-esde.onrender.com/#round). Open **How it works** to look up any role. The sample uses made-up numbers anyone can reveal.
-- **Campaign organiser** — [Try the organiser walkthrough](https://matchlock-esde.onrender.com/#trial). Use **Copy walkthrough link** to invite another organiser to try it. Answers stay on the page unless the participant shares them.
-- **Sponsor** — [Launch the dashboard](https://matchlock-esde.onrender.com/#testnet). Start a campaign, then add matching funds before donations open.
-- **Donor or beneficiary** — Open the sponsor’s link and connect the invited wallet. The beneficiary is the person or organisation that receives the money.
+**BNB Privacy Hackathon · Zama track · Test tokens only.** Built with Solidity, Zama FHE, React and TypeScript. The sample uses fictional numbers. The public preview checks campaign details without connecting a wallet. Neither a deposit attempt nor a payment request proves a positive transfer. Addresses, timing and token conversions are public. Small campaigns can reveal individual amounts by inference.
 
 ## Try one payout
 
@@ -28,6 +15,14 @@ If donors give 350 and the sponsor sets aside 500, the recipient gets 700 and th
 The sample runs locally with fictional, visible amounts. The live app uses Zama on BSC testnet with test tokens and a browser wallet. Never use real funds.
 
 ![Matchlock showing 350 in gifts, 350 matched, 700 for the library and 150 left](evidence/overview.webp)
+
+## Use the dashboard
+
+- **Sponsor** — Select **Start a campaign**. Enter the recipient and invited donor addresses. Connect a separate test wallet to review the campaign and fund it before donations open.
+- **Donor or recipient** — Select **Open a campaign** and paste the sponsor’s link. Check the addresses before connecting. Gifts are final and the match can be zero.
+- **Reviewer** — [Inspect three completed rounds](https://matchlock-esde.onrender.com/#evidence) or [try the organiser walkthrough](https://matchlock-esde.onrender.com/#trial).
+
+[Problem and alternatives](docs/field-guide.md) · [Settlement diagrams and production limits](docs/production.md) · [Internal review](docs/release-review.md)
 
 ## Why use a contract?
 
@@ -47,10 +42,10 @@ On the [evidence page](https://matchlock-esde.onrender.com/#evidence), choose a 
 | --- | --- |
 | Individual credited contribution | Its sender |
 | Reserve and remaining refund | Sponsor |
-| Remaining payout | Beneficiary |
+| Remaining payout | Recipient |
 | Addresses, timing, participation and wrapping | Public |
 
-The [real testnet checks](evidence/third-stress.log) covered both donor accounts, the sponsor, the beneficiary and an unrelated address. A sponsor can infer the earned match from the reserve and refund. A single donor's amount can sometimes be inferred. Matchlock provides amount confidentiality, not anonymity.
+The [real testnet checks](evidence/third-stress.log) covered both donor accounts, the sponsor, the recipient and an unrelated address. A sponsor can infer the earned match from the reserve and refund. A single donor's amount can sometimes be inferred. Matchlock provides amount confidentiality, not anonymity.
 
 ## Test the workflow with a campaign organiser
 
@@ -96,7 +91,7 @@ Run npm run check for read-only metadata and constructor simulation. BSC_RPC can
 
 Open the full web app at `/#testnet` with an injected EVM wallet. Use separate disposable accounts on BSC testnet (chain 97). The offline walkthrough has no wallet access.
 
-1. Open **Get test tokens**. Request tBNB from the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet) for each signing account. Return and click **Refresh state**. The beneficiary only needs gas.
+1. Open **Get test tokens**. Request tBNB from the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet) for each signing account. Return and click **Refresh state**. The recipient only needs gas.
 2. For the sponsor and donor, check **Reveal balance** first if you already have cUSDCMock. Skip setup if sufficient.
 3. Review each wallet request separately. Mint the public USDCMock shortfall up to 10, approve exactly 10 for the wrapper and wrap 10 to the connected account. An existing mismatched allowance requires a reset. Mint and wrap amounts are public.
 4. After confirmation, use **Reveal balance** to verify the confidential credit. The value hides after 30 seconds. If decryption is delayed, retry the balance check before minting more. Wrapping does not contribute to a round.
@@ -107,10 +102,10 @@ Connect a disposable sponsor wallet. Open **Network and service checks → Check
 
 To reproduce the [recorded check](evidence/deployment-check.log) without a wallet, run `node scripts/health.mjs` with Node 24. Optionally set `BSC_RPC` to a trusted chain 97 endpoint. This is a point-in-time availability check. It cannot certify contract implementations, future service availability or successful decryption.
 
-1. Connect the sponsor wallet and enter the recipient and 1–50 donor addresses. Set how long the sponsor has to fund the campaign and how long donors have to give. Verify the recipient address independently. The addresses and times become public and permanent when you sign.
+1. Choose **Start a campaign**, connect the sponsor wallet and enter the recipient and 1–50 donor addresses. Set how long the sponsor has to fund the campaign and how long donors have to give. Verify the recipient address independently. The addresses and times become public and permanent when you sign.
 2. Choose **Approve spending**, then **Add matching funds**. These are separate wallet actions. **Check matching funds** shows what arrived. A confirmed transaction can move zero. Copy the campaign link and share it with participants.
 3. During the donation window, a listed donor opens the link, checks the recipient, approves spending and selects **Send gift**. Choose **View my contribution** to check what arrived. Each new gift is separate and final. Never send tokens directly to the campaign address.
-4. After donations close, anyone can select **Calculate payouts** once. This step fixes the amounts. Use **Pay beneficiary** and **Refund sponsor** to send any money owed. These buttons always pay the recipients chosen at creation. Each transaction costs a test network fee.
+4. After donations close, anyone can select **Calculate payouts** once. This step fixes the amounts. Use **Pay recipient** and **Refund sponsor** to send any money owed. These buttons always pay the recipients chosen at creation. Each transaction costs a test network fee.
 5. Check the private receipt before repeating a payment. If confirmation is delayed, check the saved transaction link and wallet history. Never publish personal donor records, secret keys or viewing credentials.
 
 ### Check spending permission renewal
@@ -121,11 +116,11 @@ Use a fresh test campaign with a donation window of at least 20 minutes. A compl
 
 Open the [campaign dashboard](https://matchlock-esde.onrender.com/#testnet) and enter addresses and time windows before connecting. Matchlock stores these fields in this tab’s session storage. They survive refresh, navigation and a network switch. Treat the draft as visible to anyone using that tab, including a different wallet holder. Choose **Clear draft** before handing over a shared device. Decrypted amounts and signing credentials are excluded. A blocked storage policy can prevent recovery.
 
-Opening and closing times are estimates until deployment. Check the sponsor wallet and re-enter the beneficiary at review. Compare the full addresses with a trusted source. Selecting a shortened campaign address expands it.
+Opening and closing times are estimates until deployment. Check the sponsor wallet and re-enter the recipient at review. Compare the full addresses with a trusted source. Selecting a shortened campaign address expands it.
 
 ## Verify a private settlement receipt
 
-1. Open [round three](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) with its original sponsor or beneficiary on chain 97.
+1. Open [round three](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) with its original sponsor or recipient on chain 97.
 2. Choose **View private settlement receipt**. The app checks historical state and event logs before requesting a Zama viewing permit. It never needs a transfer or token approval to read history.
 3. Check the original entitlement, cumulative amount paid and remaining balance at the displayed block. The receipt hides after 30 seconds or when the page becomes hidden. Use the linked claim attempts to inspect execution. A later retry can move zero.
 
@@ -137,27 +132,27 @@ Run `node scripts/settlement-check.mjs` with Node 24 and a historical BSC testne
 
 Open a verified round and expand **My campaigns** to save a local name. The shared link contains only the deployment transaction hash. Labels and bookmarks stay in this browser, grouped by account, and are readable by other users of the device. Keep the original link as a backup. Older deployments may also appear under the shared legacy resume link.
 
-The timer estimates block time. When the visible campaign is idle, read-only checks update the phase and spending permission. Checks pause during token setup, signing, pending operations and private viewing. Use Refresh state if a change is delayed. The contract uses block time. At settlement, the sponsor and beneficiary should reveal their remaining entitlement before requesting a claim. Anyone may submit the transaction, but the recipient is fixed.
+The timer estimates block time. When the visible campaign is idle, read-only checks update the phase and spending permission. Checks pause during token setup, signing, pending operations and private viewing. Use Refresh state if a change is delayed. The contract uses block time. At settlement, the sponsor and recipient should reveal their remaining entitlement before requesting a claim. Anyone may submit the transaction, but the recipient is fixed.
 
 ## Safety review and recovery
 
 This is a developer review of the pilot, not an independent audit.
 
 - **Deposits.** Sponsor funding ends at opening. Only listed donors can deposit during the gift window. Each sender has a nonce. An overdraw can produce a zero receipt. Decrypt the receipt before retrying. Expired operator access affects new deposits only.
-- **Custody.** Send tokens only through Deposit. Direct transfers are outside the ledger and may remain stuck permanently. There is no early refund or emergency recovery. A valid but inaccessible beneficiary address cannot be corrected after deployment. Check every address in the wallet and review screen.
+- **Custody.** Send tokens only through Deposit. Direct transfers are outside the ledger and may remain stuck permanently. There is no early refund or emergency recovery. A valid but inaccessible recipient address cannot be corrected after deployment. Check every address in the wallet and review screen.
 - **Settlement.** Anyone can finalize after close. Claims subtract the amount actually moved. A mined claim alone cannot establish the amount. Recheck the remaining entitlement and recipient balance. A zero entitlement requires no further claim.
 - **Recovery.** Reconnect the original wallet and use Check pending transaction. A missing receipt is inconclusive. Check wallet history and the explorer for replacements. Clearing a local reminder never cancels a transaction. Legacy pending records created before account isolation can appear across accounts until resolved. Avoid concurrent writes from multiple tabs.
 - **Trust.** The browser relies on the wallet RPC for chain state and deployment verification, and the configured confidential token and Zama infrastructure for computation and access. A matching bytecode prefix is a compatibility check. No off-chain identity or donor independence is verified. Avoid real assets.
 
 ## Financial rules
 
-Before close only actual token receipts enter the relevant encrypted ledger. Match is the smaller of gifts and reserve. Beneficiary receives gifts plus match. Sponsor receives reserve less match. Both claims reduce liabilities by actual movement. Replay protection is per sender and deposit nonce. Only a single asset is accepted. The demo relies on the confidential token supply fitting uint64 and having standard transfer semantics.
+Before close only actual token receipts enter the relevant encrypted ledger. Match is the smaller of gifts and reserve. Recipient receives gifts plus match. Sponsor receives reserve less match. Both claims reduce liabilities by actual movement. Replay protection is per sender and deposit nonce. Only a single asset is accepted. The demo relies on the confidential token supply fitting uint64 and having standard transfer semantics.
 
 ## Round 1 · Unused reserve · 26 December 2026
 
 [Vault on BscScan](https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1) · [Source revision](https://github.com/Tajudeeen/matchlock/tree/20c79234af4a627e8461efc0145ed4e2f88c7e89)
 
-All eight chain 97 receipts returned status 1. The sponsor and beneficiary reported the expected final balances after two extra beneficiary claims. Public receipts confirm execution. They cannot show the encrypted amounts or prove how much each claim transferred. This single round does not establish replay safety for all cases.
+All eight chain 97 receipts returned status 1. The sponsor and recipient reported the expected final balances after two extra recipient claims. Public receipts confirm execution. They cannot show the encrypted amounts or prove how much each claim transferred. This single round does not establish replay safety for all cases.
 
 | Action | Block | Receipt |
 | --- | ---: | --- |
@@ -165,16 +160,16 @@ All eight chain 97 receipts returned status 1. The sponsor and beneficiary repor
 | Sponsor deposit | 150752023 | [0xc8f93465…](https://testnet.bscscan.com/tx/0xc8f93465e88eaef2583fa7cad1e9ca6eb353fefc103d8a2ebad8f115c09a75cd) |
 | Donor deposit | 150756211 | [0xe4cd3afc…](https://testnet.bscscan.com/tx/0xe4cd3afca4da931da3b1d391811b318d05b77b9fd75ee613bf22d98e1a76aa8f) |
 | Round finalization | 150758008 | [0xcc8eace4…](https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79) |
-| Beneficiary claim | 150758831 | [0xa47af79d…](https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed) |
+| Recipient claim | 150758831 | [0xa47af79d…](https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed) |
 | Sponsor refund claim | 150759398 | [0x0a6ed4d6…](https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02) |
-| Beneficiary retry 1 | 150759779 | [0x395b54e0…](https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b) |
-| Beneficiary retry 2 | 150760266 | [0x864d39ff…](https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7) |
+| Recipient retry 1 | 150759779 | [0x395b54e0…](https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b) |
+| Recipient retry 2 | 150760266 | [0x864d39ff…](https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7) |
 
 ## Round 2 · Full reserve used · 26 December 2026
 
 [Second vault](https://testnet.bscscan.com/address/0x90d801c49d1d042c135a4e72d788ad4334f438ad) · [Open all timelines](https://matchlock-esde.onrender.com/#evidence)
 
-The gift exceeded the sponsor’s reserve. The tester reported that the full gift plus the capped match reached the beneficiary and no refund was due. The five public receipts confirm execution. Amounts were checked privately in the wallet. All five receipts returned status 1.
+The gift exceeded the sponsor’s reserve. The tester reported that the full gift plus the capped match reached the recipient and no refund was due. The five public receipts confirm execution. Amounts were checked privately in the wallet. All five receipts returned status 1.
 
 | Action | Block | Receipt |
 | --- | ---: | --- |
@@ -182,11 +177,11 @@ The gift exceeded the sponsor’s reserve. The tester reported that the full gif
 | Sponsor deposit | 150767913 | [0xccfe12aa…](https://testnet.bscscan.com/tx/0xccfe12aa611c93b1fc17fce4373c223151e0f607d897b5d16d57a26c707a52b1) |
 | Donor deposit | 150770850 | [0x50901d71…](https://testnet.bscscan.com/tx/0x50901d717eb22a0e3d8c9aa0f1c7152b094fad47e1298f4920e6365d15c28faf) |
 | Round finalization | 150772092 | [0x01d5da33…](https://testnet.bscscan.com/tx/0x01d5da331f8e3c362ef90672ffdd476efef39bcda416559716472370479a1c88) |
-| Beneficiary claim | 150772773 | [0x8e973488…](https://testnet.bscscan.com/tx/0x8e97348854dc275a025b395c168f12acb4f99b2ddf7a3dd74995f5fc2e746389) |
+| Recipient claim | 150772773 | [0x8e973488…](https://testnet.bscscan.com/tx/0x8e97348854dc275a025b395c168f12acb4f99b2ddf7a3dd74995f5fc2e746389) |
 
 ## Round 3 · Two donors · 26 December 2026
 
-Two donor wallets each recorded one gift. The tester checked both private receipts, confirmed the beneficiary received the payout and the sponsor received the unused reserve, and reported zero remaining on both claims. Public receipts confirm execution. Amounts were checked privately. Both donor accounts were controlled by the tester. This checks account separation, not independent adoption.
+Two donor wallets each recorded one gift. The tester checked both private receipts, confirmed the recipient received the payout and the sponsor received the unused reserve, and reported zero remaining on both claims. Public receipts confirm execution. Amounts were checked privately. Both donor accounts were controlled by the tester. This checks account separation, not independent adoption.
 
 | Action | Block | Transaction |
 | --- | --- | --- |
@@ -195,14 +190,14 @@ Two donor wallets each recorded one gift. The tester checked both private receip
 | First donor deposit | 150803611 | [0x66da5f6d…](https://testnet.bscscan.com/tx/0x66da5f6da55052462772ebf1677c6ff9a601d3ad54f248852a620eaafcb11ea7) |
 | Second donor deposit | 150804366 | [0xd6a5c8dc…](https://testnet.bscscan.com/tx/0xd6a5c8dc540f7c7f447b92683b1ead8255f8c443c9cfec40e52cd594191b16af) |
 | Round finalization | 150804957 | [0x838e985c…](https://testnet.bscscan.com/tx/0x838e985cfd55f4ad84f6e994e0b5dbe1d60449dc991eed1c369ac186db012dbc) |
-| Beneficiary claim | 150805485 | [0x50f974d0…](https://testnet.bscscan.com/tx/0x50f974d061bf786024e637b69c4c6b59329c09d327c2c709549df3f3fd78f9ee) |
+| Recipient claim | 150805485 | [0x50f974d0…](https://testnet.bscscan.com/tx/0x50f974d061bf786024e637b69c4c6b59329c09d327c2c709549df3f3fd78f9ee) |
 | Sponsor refund | 150806098 | [0xbf7e5b67…](https://testnet.bscscan.com/tx/0xbf7e5b671fcc07c1c1f530dd610e2396d48a25f7b53111c96d0b3126d17948ed) |
 
 Run `node scripts/expiry.mjs` with a historical BSC testnet RPC to reproduce the [operator checks](evidence/expiry.log). All three permissions were active at approval and inactive after their deadlines. The donation window closed at the same time as donor permissions expired, so this does not test reauthorisation during an open campaign.
 
 ## Read-only stress checks
 
-Run `npm --prefix chain run compile` then `node scripts/stress.mjs`. The script pins one live BSC testnet block and reads the first campaign by default. Add `--second` for the second vault or `--third` for the [two-donor checks](evidence/third-stress.log). It checks the access list for four encrypted values across the sponsor, donor, beneficiary and an unrelated address. Public decryption must be disabled. It simulates late deposits, repeated finalization and both claim paths using eth_call. No key is required. See [the recorded run](evidence/stress.log).
+Run `npm --prefix chain run compile` then `node scripts/stress.mjs`. The script pins one live BSC testnet block and reads the first campaign by default. Add `--second` for the second vault or `--third` for the [two-donor checks](evidence/third-stress.log). It checks the access list for four encrypted values across the sponsor, donor, recipient and an unrelated address. Public decryption must be disabled. It simulates late deposits, repeated finalization and both claim paths using eth_call. No key is required. See [the recorded run](evidence/stress.log).
 
 A separate constructor simulation uses synthetic inputs and the configured wrapper to exercise an above-cap payout, retry and refund. This checks that the chain accepts those operations. Only local mock-FHE tests assert the resulting amounts. A read of the access list does not test a live decryption request.
 
@@ -225,7 +220,7 @@ Run `npm test` for the current 22 Node tests and 20 Hardhat cases. The browser s
 - evidence/tests.log records 19 local Hardhat mock-FHE cases and 17 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
-- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. The tester reopened the third campaign on a phone with the beneficiary account and confirmed its settled status and expected private balance. See the [release review](docs/release-review.md). See the [single-receipt observer test](docs/protocol.md#separate-live-permission-check) for the scope of the live denial. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
+- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. The tester reopened the third campaign on a phone with the recipient account and confirmed its settled status and expected private balance. See the [release review](docs/release-review.md). See the [single-receipt observer test](docs/protocol.md#separate-live-permission-check) for the scope of the live denial. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
 - No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
 - No independent adoption claims. The fictional scenario uses a capped 1:1 match. The historical campaign used quadratic allocation.
 
@@ -243,10 +238,10 @@ The web workspace reads the connected wallet's public gas balance and operator p
 
 ### Reproducing the first round
 
-Use a disposable sponsor, donor and beneficiary, each with test gas. The sponsor needs 5 cUSDCMock, and the donor needs 2 cUSDCMock, both shielded using the setup above or acquired separately. Confirm the wallet and testnet address before every signature. Use the full web build, never the offline walkthrough. Save the deployment link.
+Use a disposable sponsor, donor and recipient, each with test gas. The sponsor needs 5 cUSDCMock, and the donor needs 2 cUSDCMock, both shielded using the setup above or acquired separately. Confirm the wallet and testnet address before every signature. Use the full web build, never the offline walkthrough. Save the deployment link.
 
 1. Deposit 5 before opening. Decrypt the sponsor receipt and check the reserve is 5. Revoke permission.
 2. After opening, deposit 2 from the approved donor. Check that donor receipt 0 reveals 2. Revoke permission. Do not treat a mined transaction with an unreadable receipt as payment.
-3. At close, finalize. Verify beneficiary due 4 and sponsor unused 3 from the appropriate wallets. Claim both. Check each remaining entitlement is zero and confirm recipient balance changes separately.
+3. At close, finalize. Verify recipient due 4 and sponsor unused 3 from the appropriate wallets. Claim both. Check each remaining entitlement is zero and confirm recipient balance changes separately.
 4. Repeat the claims once using test gas only when authorized. Verify that neither recipient sees a second credit. Check that a different wallet cannot read the gift.
 5. Record network, contract, source commit, tx links and any failures. Keep private financial inputs and wallet credentials out of the repository. If any check fails, stop before a larger round.

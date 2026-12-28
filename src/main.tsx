@@ -1,6 +1,13 @@
 import { Guide } from "./Guide";
 import { Visibility } from "./Visibility";
-import { useEffect, useState, lazy, Suspense } from "react";
+import {
+  Component,
+  type ReactNode,
+  useEffect,
+  useState,
+  lazy,
+  Suspense,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowRight,
@@ -47,6 +54,32 @@ const Lab =
         </section>
       )
     : lazy(() => import("./Lab"));
+class WorkspaceBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section className="card slim" role="alert">
+        <h1>Couldn’t open the workspace</h1>
+        <p>
+          Check your internet connection and reload this link. If you already
+          signed a transaction, check your wallet activity before trying it
+          again.
+        </p>
+        <div className="actions">
+          <button onClick={() => location.reload()}>Reload workspace</button>
+          <a href="#round">Try the sample instead →</a>
+        </div>
+      </section>
+    );
+  }
+}
 const store = "ml-example-v1";
 function read() {
   let raw;
@@ -190,9 +223,30 @@ function App() {
         ) : route === "evidence" ? (
           <Evidence />
         ) : route.startsWith("testnet") ? (
-          <Suspense fallback={<p>Loading testnet tools…</p>}>
-            <Lab key={route} address={route.split("/")[1]} />
-          </Suspense>
+          <WorkspaceBoundary key={route}>
+            <Suspense
+              fallback={
+                <section className="intro" role="status">
+                  <h1>Opening your workspace</h1>
+                  <p>
+                    Loading BNB Smart Chain test tools. No wallet connection is
+                    needed to preview a campaign.
+                  </p>
+                  <a href="#round">Try the sample instead →</a>
+                </section>
+              }
+            >
+              <Lab
+                address={
+                  route === "testnet"
+                    ? undefined
+                    : route.startsWith("testnet/")
+                      ? route.slice(8) || "invalid"
+                      : "invalid"
+                }
+              />
+            </Suspense>
+          </WorkspaceBoundary>
         ) : (
           <Home />
         )}
@@ -298,7 +352,7 @@ function AboutUsage({ privacy }: { privacy: boolean }) {
               Wallet addresses, the donor list, transaction timing and public
               token conversions are visible. The campaign encrypts gift amounts.
               Donors can read their own receipts. The sponsor can read their
-              deposit and refund. The beneficiary can read their payout. Small
+              deposit and refund. The recipient can read their payout. Small
               groups and visible conversions may still reveal individual
               amounts.
             </p>
@@ -417,7 +471,7 @@ function Home() {
               Try sample <ArrowRight size={18} />
             </a>
             <a className="btn ghost" href="#testnet">
-              Launch app
+              Open dashboard
             </a>
           </div>
           <small>
@@ -533,7 +587,7 @@ function Create({ save }: { save: (r: Round) => void }) {
         </div>
         <p>
           You play all three roles. The sponsor sets the budget, donors give and
-          the beneficiary receives the payment. This replaces your current
+          the recipient receives the payment. This replaces your current
           practice campaign.
         </p>
         <form
@@ -571,8 +625,8 @@ function Create({ save }: { save: (r: Round) => void }) {
                   [
                     "Round name",
                     "Sponsor",
-                    "Beneficiary",
-                    "Matching reserve · sponsor’s budget in practice units",
+                    "Recipient",
+                    "Matching budget · practice units",
                     "Duration · days",
                   ][i]
                 }
@@ -796,7 +850,7 @@ function Workspace({
               : a.payout === 0n
                 ? "No gifts came in. Return the full budget to the sponsor."
                 : a.refund === 0n
-                  ? "Pay the beneficiary. The entire matching budget was used."
+                  ? "Pay the recipient. The entire matching budget was used."
                   : "Check both amounts, then complete each payment once."
             : r.gifts.some((g) => g.name === "You")
               ? "Close the sample round to calculate the match."
@@ -814,7 +868,7 @@ function Workspace({
             </div>
             {Object.entries({
               "Sponsor · adds funds": r.sponsor,
-              "Beneficiary · receives funds": r.beneficiary,
+              "Recipient · receives funds": r.beneficiary,
               "Match rate": "1 : 1",
               "Sponsor’s budget": fmt(a.reserve) + " units",
               Deadline: new Date(r.deadline).toLocaleString(),
@@ -934,7 +988,7 @@ function Workspace({
                 {Object.entries({
                   Gifts: a.gifts,
                   "Earned match": a.match,
-                  "Beneficiary payout": a.payout,
+                  "Recipient payout": a.payout,
                   "Sponsor refund": a.refund,
                 }).map(([k, v]) => (
                   <div className="line" key={k}>
@@ -945,7 +999,7 @@ function Workspace({
                 {a.payout === 0n ? (
                   <p className="note">
                     No donations were received. No payment is due to the
-                    beneficiary.
+                    recipient.
                   </p>
                 ) : (
                   <button
@@ -960,7 +1014,7 @@ function Workspace({
                   >
                     {r.paid
                       ? "Payout settled ✓"
-                      : "Pay beneficiary · " + fmt(a.payout)}
+                      : "Pay recipient · " + fmt(a.payout)}
                   </button>
                 )}
                 {a.refund === 0n ? (
@@ -1175,13 +1229,13 @@ function Evidence() {
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b">
-              Beneficiary retry 1
+              Recipient retry 1
             </LinkOut>{" "}
             <small>Block 150759779</small>
           </li>
           <li>
             <LinkOut href="https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7">
-              Beneficiary retry 2
+              Recipient retry 2
             </LinkOut>{" "}
             <small>Block 150760266</small>
           </li>
@@ -1189,7 +1243,7 @@ function Evidence() {
         <h3>Did repeat claims pay twice?</h3>
         <p>
           The tester confirmed the expected sponsor and recipient balances after
-          two extra beneficiary claims. Public records show which transactions
+          two extra recipient claims. Public records show which transactions
           succeeded. They cannot show the encrypted amounts or prove how much
           each claim transferred.
         </p>
@@ -1199,8 +1253,8 @@ function Evidence() {
         <h2>When gifts exceed the budget</h2>
         <p>
           The gift was larger than the sponsor’s budget. The tester reported
-          that the full gift plus the capped match reached the beneficiary and
-          no refund was due. The five public records show which transactions
+          that the full gift plus the capped match reached the recipient and no
+          refund was due. The five public records show which transactions
           succeeded. Amounts were checked privately in the wallet.
         </p>
         <a
@@ -1250,10 +1304,10 @@ function Evidence() {
         <h2>Two gifts, one payout and a refund</h2>
         <p>
           Two donor wallets each recorded one gift. The tester checked both
-          private receipts, confirmed the beneficiary received the payout and
-          the sponsor received the money left over, and reported zero remaining
-          on both claims. Public records show which transactions succeeded.
-          Amounts were checked privately.
+          private receipts, confirmed the recipient received the payout and the
+          sponsor received the money left over, and reported zero remaining on
+          both claims. Public records show which transactions succeeded. Amounts
+          were checked privately.
         </p>
         <a
           className="previewLink"

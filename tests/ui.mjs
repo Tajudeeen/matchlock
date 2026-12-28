@@ -50,7 +50,7 @@ try {
     for (const [name, count] of [
       ["Donor A", 4],
       ["Sponsor", 3],
-      ["Beneficiary", 4],
+      ["Recipient", 4],
       ["Public", 5],
     ]) {
       await privacy.getByRole("button", { name, exact: true }).click();
@@ -108,7 +108,7 @@ try {
     await see("Sample receipt");
     await click("Close sample round");
     await click("Close and calculate");
-    await click("Pay beneficiary · 700");
+    await click("Pay recipient · 700");
     await click("Return unused · 150");
     await see("Refund settled");
     await page.reload();
@@ -125,8 +125,8 @@ try {
     await click("New sample");
     await page.getByLabel("Round name").fill("School books");
     await page.getByLabel("Sponsor", { exact: true }).fill("Alice");
-    await page.getByLabel("Beneficiary").fill("Local school");
-    await page.getByLabel("Matching reserve").fill("20");
+    await page.getByLabel("Recipient").fill("Local school");
+    await page.getByLabel("Matching budget").fill("20");
     await click("Create sample round");
     await see("School books");
     await page.locator('main a[href="#verify"]').click();
@@ -139,7 +139,7 @@ try {
     await click("Close sample round");
     await click("Close and calculate");
     await see("Gifts exceeded the sponsor’s budget");
-    await click("Pay beneficiary · 1,200");
+    await click("Pay recipient · 1,200");
     await see("No refund due");
     await see("Round settled");
     await fits();
@@ -163,7 +163,7 @@ try {
     await page.reload();
     await see("No donations were received");
     assert.equal(await page.getByLabel("Gift amount").count(), 0);
-    assert.equal(await page.getByText("Pay beneficiary · 0").count(), 0);
+    assert.equal(await page.getByText("Pay recipient · 0").count(), 0);
     await click("Return unused · 20");
     await see("Round settled");
     await page.locator('footer a[href="#privacy"]').click();
@@ -189,13 +189,16 @@ try {
     else {
       await see("Campaign dashboard");
       await fits();
-      assert.ok(await page.getByLabel("Beneficiary address").isEditable());
+      assert.equal(await page.locator(".campaignDraft").count(), 0);
+      await page.getByRole("button", { name: "Start a campaign" }).click();
+      assert.equal(await page.locator(".openCampaign").count(), 0);
+      assert.ok(await page.getByLabel("Recipient address").isEditable());
       assert.ok(await page.getByText("Review campaign").isDisabled());
       await click("How it works · Wallets, tokens and payments");
       await see("Gas is the fee");
       await fits();
       await click("How it works · Wallets, tokens and payments");
-      const recipient = page.getByLabel("Beneficiary address");
+      const recipient = page.getByLabel("Recipient address");
       await recipient.fill("0x" + "2".repeat(40));
       await page.getByLabel("Funding window").fill("12");
       await page.locator('footer a[href="#evidence"]').click();
@@ -238,6 +241,7 @@ try {
       await click("Open campaign →");
       await see("Campaign workspace");
       await see("This link could not be verified");
+      assert.equal(await page.locator(".walletPanel").count(), 0);
       await fits();
       assert.equal(await page.getByText("Launch app").count(), 0);
       await click("All campaigns");
@@ -256,6 +260,46 @@ try {
     console.log(width, "passed");
   }
   assert.deepEqual(errors, []);
+  // A broken lazy import must preserve the campaign URL and a way back.
+  const recovery = await browser.newPage({
+    viewport: { width: 360, height: 800 },
+  });
+  recovery.setDefaultTimeout(12000);
+  await recovery.addInitScript(() => {
+    window.walletCalls = [];
+    window.ethereum = {
+      request: async ({ method }) => {
+        window.walletCalls.push(method);
+        throw Error("Unexpected wallet request");
+      },
+    };
+  });
+  const base = "http://127.0.0.1:4181/#testnet/";
+  await recovery.route("**/Lab-*.js", (route) => route.abort());
+  await recovery.goto(base + "bad-link");
+  await recovery.getByRole("button", { name: "Reload workspace" }).waitFor();
+  assert.equal(await recovery.locator('main a[href="#round"]').count(), 1);
+  await recovery.unroute("**/Lab-*.js");
+  await recovery.getByRole("button", { name: "Reload workspace" }).click();
+  await recovery.getByText(/Invalid campaign link/).waitFor();
+  assert.equal(recovery.url(), base + "bad-link");
+  assert.equal(await recovery.locator(".walletPanel").count(), 0);
+  const id = "0x" + "a".repeat(64);
+  await recovery.goto(base + id + "/extra");
+  await recovery.getByText(/Invalid campaign link/).waitFor();
+  assert.equal(await recovery.locator(".walletPanel").count(), 0);
+  await recovery.route("https://bsc-testnet-rpc.publicnode.com/**", (route) =>
+    route.fulfill({ status: 503, body: "unavailable" }),
+  );
+  await recovery.goto(base + id);
+  await recovery.getByText(/test network did not return/).waitFor();
+  assert.equal(await recovery.locator(".walletPanel").count(), 0);
+  assert.deepEqual(await recovery.evaluate(() => window.walletCalls), []);
+  await recovery.getByText("Enter a different campaign link →").click();
+  await recovery.getByLabel("Paste campaign link").waitFor();
+  console.log(
+    "Dashboard recovery, bad links and RPC outage passed with zero wallet requests.",
+  );
 } finally {
   await browser.close();
   await server.close();

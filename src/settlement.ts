@@ -54,7 +54,7 @@ export async function readHistory(
         ? "due"
         : null;
   if (!kind)
-    throw Error("Only the sponsor or beneficiary can view their settlement.");
+    throw Error("Only the sponsor or recipient can view their settlement.");
   const tip = await provider.getBlock("latest");
   if (
     !tip ||
