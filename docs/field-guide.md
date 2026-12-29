@@ -20,9 +20,21 @@ Matchlock targets a small grant campaign with one known sponsor, one recipient, 
 | Transparent escrow | Enforces the same cap and prevents duplicate payment in our [local comparison](protocol.md). | Choose it if public gift amounts are acceptable. |
 | Matchlock | The vault settles from encrypted credits and fixes both destinations before funding. | Requires a supported asset, pre-funding, public account links and acceptance of contract and decryption-service risk. |
 
+## Interview and walkthrough
+
+Start with the last campaign the organiser closed. Ask what information they had to reconcile, who could see each donation, how they verified the payout and what happened to unused funds. Record their answers before showing Matchlock.
+
+| Task | What to observe |
+| --- | --- |
+| [Try the organiser example](https://matchlock-esde.onrender.com/#trial) | Can they predict the payout and refund and complete both without help? |
+| [Inspect a completed campaign](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) | Can they explain why a sponsor deposit attempt does not guarantee a match and why calculated payments may still be unpaid? |
+| Discuss a second campaign | Would they pre-fund the budget, fix the recipient and invite named wallets before opening? What would prevent that? |
+
+Keep the answer key out of the task prompt. For the default example, 200 in previous gifts plus 150 gives 350 in gifts. The sponsor adds 350 from a budget of 500. The recipient gets 700 and the sponsor recovers 150. The [read-only role checks](release-review.md#current-release) measure application behaviour. They provide no independent evidence of demand.
+
 ## Pilot and rejection criteria
 
-A candidate for a research conversation is a past internet-freedom campaign operator who handled direct and matching money. No project listed here has agreed to test or endorse Matchlock. Start with a separate, synthetic single-beneficiary round. Do not request donor records.
+A candidate for a research conversation is a past internet-freedom campaign operator who handled direct and matching money. No project listed here has agreed to test or endorse Matchlock. Start with a separate, synthetic single-recipient round. Do not request donor records.
 
 Ask the operator to describe their last close, the people allowed to see amounts and who controls the reserve. Give them the [uncoached test](https://matchlock-esde.onrender.com/#trial). Record elapsed time, first hesitation, help requests, predicted payout and refund, and whether they finish both steps. Score correct unaided completion separately from a willingness to pilot. Ask for permission before quoting.
 

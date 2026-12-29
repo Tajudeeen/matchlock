@@ -6,6 +6,8 @@ Matchlock helps a sponsor match donations without publishing each donor’s gift
 
 **BNB Privacy Hackathon · Zama track · Test tokens only.** Built with Solidity, Zama FHE, React and TypeScript. The sample uses fictional numbers. The public preview checks campaign details without connecting a wallet. Neither a deposit attempt nor a payment request proves a positive transfer. Addresses, timing and token conversions are public. Small campaigns can reveal individual amounts by inference.
 
+[How the vault works](docs/architecture.md) · [Comparison with a public escrow](docs/protocol.md) · [Latest release checks](docs/release-review.md#current-release) · [Run locally](#local-setup)
+
 ## Try one payout
 
 1. Open the sample above. If you have tried it before, reset the example. The library already has 200 in gifts and a sponsor has reserved 500.
@@ -14,7 +16,9 @@ Matchlock helps a sponsor match donations without publishing each donor’s gift
 
 The sample runs locally with fictional, visible amounts. The live app uses Zama on BSC testnet with test tokens and a browser wallet. Never use real funds.
 
-![Matchlock showing 350 in gifts, 350 matched, 700 for the library and 150 left](evidence/overview.webp)
+![Matchlock home page and matching calculator showing 350 in gifts, a 350 match, a 700 payout and a 150 refund](evidence/overview.webp)
+
+[See the settled example](evidence/settled1300.png) · [Mobile homepage](evidence/home360.png) · [Mobile settlement](evidence/settled360.png)
 
 ## Use the dashboard
 
@@ -32,7 +36,7 @@ A spreadsheet, a public escrow model and Matchlock all got [six payout and refun
 
 On BSC testnet, the [SDK denied a separate wallet](evidence/observer.log) access to one donor receipt. Addresses and timing remain public. Wrapping and single-donor totals can reveal amounts by inference. The [20 transaction links](https://matchlock-esde.onrender.com/#evidence) show activity, not plaintext amounts.
 
-[Architecture and risks](docs/architecture.md) · [Run locally](#local-setup) · [Test tokens](#get-test-tokens) · [Test output](evidence/tests.log) · [Mobile checks](evidence/accessibility.log)
+[Architecture and risks](docs/architecture.md) · [Run locally](#local-setup) · [Test tokens](#get-test-tokens) · [Earlier test output](evidence/tests.log) · [Earlier accessibility checks](evidence/accessibility.log)
 
 ## Who can check the amounts?
 
@@ -45,7 +49,7 @@ On the [evidence page](https://matchlock-esde.onrender.com/#evidence), choose a 
 | Remaining payout | Recipient |
 | Addresses, timing, participation and wrapping | Public |
 
-The [real testnet checks](evidence/third-stress.log) covered both donor accounts, the sponsor, the recipient and an unrelated address. A sponsor can infer the earned match from the reserve and refund. A single donor's amount can sometimes be inferred. Matchlock provides amount confidentiality, not anonymity.
+The [recorded testnet checks](evidence/third-stress.log) covered both donor accounts, the sponsor, the recipient and an unrelated address. A sponsor can infer the earned match from the reserve and refund. A single donor's amount can sometimes be inferred. Matchlock provides amount confidentiality, not anonymity.
 
 ## Test the workflow with a campaign organiser
 
@@ -55,16 +59,16 @@ Ask someone who handled a matching round to complete the task without coaching. 
 
 Notes are temporary. Participants can copy a reply privately or choose to post public feedback on GitHub. Nothing is sent automatically. Never include identifying donor information.
 
-## Walkthrough
+## Try a second outcome
 
-1. Start the Open Library Fund sample. Its reserve is 500 and prior gifts are 80 and 120. Choose the suggested 150 gift.
-2. Review and confirm. Reveal example entries if desired. Close the round and settle both legs. Expect 700 for the library and 150 for the sponsor.
-3. Choose Check the math. Reset the example and give 500 instead. The match stops at 500 and the sponsor refund is zero.
-4. Choose **New sample** to create a separate round with custom labels and reserve. Creating or resetting replaces this device's previous fictional round. No sample data is used for onchain execution.
+1. Start the Open Library Fund sample. Its sponsor budget is 500 and prior gifts are 80 and 120. Choose the suggested 150 gift.
+2. Review and confirm. Reveal example entries if desired. Close the round, pay the recipient and return the unused funds. Expect 700 for the library and 150 for the sponsor.
+3. Choose **Check the math**. Reset the example and give 500 instead. The original 200 plus 500 in new gifts earns the full 500 match. The library gets 1,200. No refund is due.
+4. Choose **New sample** to create a separate round with custom names and a matching budget. Creating or resetting replaces this device's previous fictional round. No sample data is used for onchain execution.
 
 ## Local setup
 
-After building the offline sample, open `offline/Matchlock.html`.
+Use a desktop browser with an injected wallet for the testnet workspace. The sample also runs from the generated `offline/Matchlock.html` file without a wallet or network connection.
 
 Node 24 and npm 11 were used. The Solidity project has its own lockfile. From the project root run
 
@@ -77,7 +81,7 @@ Node 24 and npm 11 were used. The Solidity project has its own lockfile. From th
     npm run ui
     npm run preview
 
-Use npm run dev for Vite development. The UI suite starts its own preview server on 4181 and uses headless Chromium on Linux. Set CHROME to a compatible executable if needed. The offline build emits offline/Matchlock.html. Run npm run contracts after Solidity edits to refresh the bytecode and ABI in src/vault.json. A different bytecode build rejects links from older builds. Serve dist over HTTPS or use localhost. Hash routes need no rewrite rules. Do not expose private keys in Vite.
+Use `npm run dev` for Vite development. The UI suite starts preview servers on ports 4181 and 4182. It uses headless Chromium on Linux and refreshes the sample screenshots in `evidence/`. Set CHROME to a compatible executable if needed. The offline build emits offline/Matchlock.html. Run npm run contracts after Solidity edits to refresh the bytecode and ABI in src/vault.json. A different bytecode build rejects links from older builds. Serve dist over HTTPS or use localhost. Hash routes need no rewrite rules. Do not expose private keys in Vite.
 
 ## Testnet experiment
 
@@ -85,27 +89,31 @@ The full build uses React, TypeScript, Vite, ethers, the Zama SDK and its chain 
 
 Run npm run check for read-only metadata and constructor simulation. BSC_RPC can specify another public BSC testnet endpoint. No keys are needed. This is not a deployment.
 
-### Get test tokens
+### Check a shared link
 
 [Preview a completed campaign without a wallet](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8). Check both addresses with the organiser. A sponsor deposit attempt can credit zero tokens. Calculated payouts can still be unclaimed. The preview uses PublicNode, which receives the public campaign query and network metadata. [Privacy](https://matchlock-esde.onrender.com/#privacy) · [Test terms](https://matchlock-esde.onrender.com/#terms)
 
 Open the full web app at `/#testnet` with an injected EVM wallet. Use separate disposable accounts on BSC testnet (chain 97). The offline walkthrough has no wallet access.
 
-1. Open **Get test tokens**. Request tBNB from the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet) for each signing account. Return and click **Refresh state**. The recipient only needs gas.
+If the link fails validation, choose **Enter a different campaign link**. For a temporary network error, choose **Retry**. Wallet controls stay hidden until the preview succeeds. On the dashboard, you can connect separately to find campaigns saved on this device.
+
+### Get test tokens
+
+1. Use **Get test tokens** on the dashboard or while preparing to fund or donate. Request tBNB from the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet) for accounts that will send transactions. Return and choose **Refresh state**. A recipient can receive a payout without paying gas if someone else initiates it. After the campaign ends, **Check token balance** shows wallet-wide balances. Use campaign receipts to check one campaign.
 2. For the sponsor and donor, check **Reveal balance** first if you already have cUSDCMock. Skip setup if sufficient.
 3. Review each wallet request separately. Mint the public USDCMock shortfall up to 10, approve exactly 10 for the wrapper and wrap 10 to the connected account. An existing mismatched allowance requires a reset. Mint and wrap amounts are public.
 4. After confirmation, use **Reveal balance** to verify the confidential credit. The value hides after 30 seconds. If decryption is delayed, retry the balance check before minting more. Wrapping does not contribute to a round.
 
-### Before deploying a campaign
+### Run a testnet campaign
 
 Connect a disposable sponsor wallet. Open **Network and service checks → Check connection** for a read-only check. New deployments repeat the check before asking for a signature, even if an earlier check passed. The app checks BSC testnet, the two token contracts, wrapper settings, Zama host code presence, the SDK preset and the relayer key metadata endpoint. An unavailable service, timeout or mismatch stops this attempt. Check the selected network, retry the connection check and review again. Existing campaign access and claims do not depend on this new deployment check.
 
 To reproduce the [recorded check](evidence/deployment-check.log) without a wallet, run `node scripts/health.mjs` with Node 24. Optionally set `BSC_RPC` to a trusted chain 97 endpoint. This is a point-in-time availability check. It cannot certify contract implementations, future service availability or successful decryption.
 
 1. Choose **Start a campaign**, connect the sponsor wallet and enter the recipient and 1–50 donor addresses. Set how long the sponsor has to fund the campaign and how long donors have to give. Verify the recipient address independently. The addresses and times become public and permanent when you sign.
-2. Choose **Approve spending**, then **Add matching funds**. These are separate wallet actions. **Check matching funds** shows what arrived. A confirmed transaction can move zero. Copy the campaign link and share it with participants.
-3. During the donation window, a listed donor opens the link, checks the recipient, approves spending and selects **Send gift**. Choose **View my contribution** to check what arrived. Each new gift is separate and final. Never send tokens directly to the campaign address.
-4. After donations close, anyone can select **Calculate payouts** once. This step fixes the amounts. Use **Pay recipient** and **Refund sponsor** to send any money owed. These buttons always pay the recipients chosen at creation. Each transaction costs a test network fee.
+2. Before donations open, choose **Approve spending**, then **Add matching funds**. These are separate wallet actions. **Check matching funds** shows what arrived. A confirmed transaction can move zero. Choose **Copy round link** and share it with participants.
+3. During the donation window, a listed donor opens the link, checks the recipient, approves spending and selects **Send gift**. Choose **View my contribution** to check what arrived. The app keeps the amount you entered through spending approval in the current session. Review it again before signing. Each new gift is separate and final. Never send tokens directly to the campaign address.
+4. After donations close, anyone can select **Calculate payouts** once. This step fixes the amounts. Use **Pay recipient** and **Refund sponsor** to send any money owed. For donors and observers these actions are optional. Expand **Help calculate payments (optional)** or **Help send payments (optional)** when available. Destinations are fixed at creation. Each transaction costs a test network fee.
 5. Check the private receipt before repeating a payment. If confirmation is delayed, check the saved transaction link and wallet history. Never publish personal donor records, secret keys or viewing credentials.
 
 ### What should I see when a campaign ends?
@@ -125,7 +133,7 @@ Use a fresh test campaign with a donation window of at least 20 minutes. A compl
 
 ## Recover a draft
 
-Open the [campaign dashboard](https://matchlock-esde.onrender.com/#testnet) and enter addresses and time windows before connecting. Matchlock stores these fields in this tab’s session storage. They survive refresh, navigation and a network switch. Treat the draft as visible to anyone using that tab, including a different wallet holder. Choose **Clear draft** before handing over a shared device. Decrypted amounts and signing credentials are excluded. A blocked storage policy can prevent recovery.
+Open the [campaign dashboard](https://matchlock-esde.onrender.com/#testnet), select **Start a campaign** and enter addresses and time windows before connecting. Matchlock stores these fields in this tab’s session storage. They survive refresh, navigation and a network switch. Treat the draft as visible to anyone using that tab, including a different wallet holder. Choose **Clear draft** before handing over a shared device. Decrypted amounts and signing credentials are excluded. A blocked storage policy can prevent recovery.
 
 Opening and closing times are estimates until deployment. Check the sponsor wallet and re-enter the recipient at review. Compare the full addresses with a trusted source. Selecting a shortened campaign address expands it.
 
@@ -141,7 +149,7 @@ Run `node scripts/settlement-check.mjs` with Node 24 and a historical BSC testne
 
 ## Returning to a campaign
 
-Open a verified round and expand **My campaigns** to save a local name. The shared link contains only the deployment transaction hash. Labels and bookmarks stay in this browser, grouped by account, and are readable by other users of the device. Keep the original link as a backup. Older deployments may also appear under the shared legacy resume link.
+Open a verified round and expand **My campaigns** to save a local name. The shared link contains only the deployment transaction hash. Labels and bookmarks stay in this browser, grouped by account, and are readable by other users of the device. Keep the original link as a backup. On the dashboard, the sponsor can also return to the last campaign created with the connected wallet on this device.
 
 The timer estimates block time. When the visible campaign is idle, read-only checks update the phase and spending permission. Checks pause during token setup, signing, pending operations and private viewing. Use Refresh state if a change is delayed. The contract uses block time. At settlement, the sponsor and recipient should reveal their remaining entitlement before requesting a claim. Anyone may submit the transaction, but the recipient is fixed.
 
@@ -150,7 +158,7 @@ The timer estimates block time. When the visible campaign is idle, read-only che
 This is a developer review of the pilot, not an independent audit.
 
 - **Deposits.** Sponsor funding ends at opening. Only listed donors can deposit during the gift window. Each sender has a nonce. An overdraw can produce a zero receipt. Decrypt the receipt before retrying. Expired operator access affects new deposits only.
-- **Custody.** Send tokens only through Deposit. Direct transfers are outside the ledger and may remain stuck permanently. There is no early refund or emergency recovery. A valid but inaccessible recipient address cannot be corrected after deployment. Check every address in the wallet and review screen.
+- **Custody.** Use **Add matching funds** or **Send gift**. Direct transfers are outside the ledger and may remain stuck permanently. There is no early refund or emergency recovery. A valid but inaccessible recipient address cannot be corrected after deployment. Check every address in the wallet and review screen.
 - **Settlement.** Anyone can finalize after close. Claims subtract the amount actually moved. A mined claim alone cannot establish the amount. Recheck the remaining entitlement and recipient balance. A zero entitlement requires no further claim.
 - **Recovery.** Reconnect the original wallet and use Check pending transaction. A missing receipt is inconclusive. Check wallet history and the explorer for replacements. Clearing a local reminder never cancels a transaction. Legacy pending records created before account isolation can appear across accounts until resolved. Avoid concurrent writes from multiple tabs.
 - **Trust.** The browser relies on the wallet RPC for chain state and deployment verification, and the configured confidential token and Zama infrastructure for computation and access. A matching bytecode prefix is a compatibility check. No off-chain identity or donor independence is verified. Avoid real assets.
@@ -214,7 +222,7 @@ A separate constructor simulation uses synthetic inputs and the configured wrapp
 
 ## Reproduce the release checks
 
-Run from the repository root after local setup. The observer script signs only a disposable viewing permit. No user key is required.
+Run from the repository root after local setup. Only `scripts/observer.mjs` signs a disposable viewing permit in this group. No user key is required.
 
     node scripts/gas.mjs
     node scripts/stress.mjs --third
@@ -226,7 +234,7 @@ The [20 vault receipts](evidence/gas.csv) cost 0.0012902109 tBNB in total. Setup
 
 ## Evidence and limits
 
-Run `npm test` for the current 23 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clear draft, simulated wallet switching and explicit sponsor confirmation. The older evidence files below record the earlier release.
+Run `npm test` for the current 23 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clearing a draft, simulated wallet switching, explicit sponsor confirmation and recovery when a dashboard download fails. The older evidence files below record the earlier release.
 
 - evidence/tests.log records 19 local Hardhat mock-FHE cases and 17 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
@@ -241,7 +249,7 @@ Run `npm test` for the current 23 Node tests and 20 Hardhat cases. The browser s
 
 Font, React and icon licenses are included in licenses/. Preserve third-party notices when redistributing.
 
-## Phase 2 · Testnet input verification
+## Testnet input verification
 
 After compiling the contracts run `npm run check:input`. The Node SDK prepares a synthetic two-unit euint64, gets an input proof from the Zama testnet relayer and runs a read-only constructor call against chain 97 with the same input verification function as MatchVault. The generated public address is disposable. Nothing is signed or broadcast. The test sends synthetic ciphertext and public addresses to the testnet relayer and RPC. It requires network access. The test result in evidence/input-proof.log is separate from the compatibility checks above.
 
@@ -251,8 +259,8 @@ The web workspace reads the connected wallet's public gas balance and operator p
 
 Use a disposable sponsor, donor and recipient, each with test gas. The sponsor needs 5 cUSDCMock, and the donor needs 2 cUSDCMock, both shielded using the setup above or acquired separately. Confirm the wallet and testnet address before every signature. Use the full web build, never the offline walkthrough. Save the deployment link.
 
-1. Deposit 5 before opening. Decrypt the sponsor receipt and check the reserve is 5. Revoke permission.
-2. After opening, deposit 2 from the approved donor. Check that donor receipt 0 reveals 2. Revoke permission. Do not treat a mined transaction with an unreadable receipt as payment.
-3. At close, finalize. Verify recipient due 4 and sponsor unused 3 from the appropriate wallets. Claim both. Check each remaining entitlement is zero and confirm recipient balance changes separately.
-4. Repeat the claims once using test gas only when authorized. Verify that neither recipient sees a second credit. Check that a different wallet cannot read the gift.
+1. Deposit 5 before opening. Decrypt the sponsor receipt and check the reserve is 5. Choose **Remove spending permission** if it is still active.
+2. After opening, deposit 2 from the approved donor. Check that donor receipt 0 reveals 2. Choose **Remove spending permission** if it is still active. Do not treat a mined transaction with an unreadable receipt as payment.
+3. At close, finalize. Use **Check remaining payout** as the recipient and **Check remaining refund** as the sponsor. Expect 4 and 3 respectively before any payments. Claim both. Check each remaining entitlement is zero and confirm recipient balance changes separately.
+4. For a deliberate retry test only, get permission first and use test gas. Hide the private result to restore the action, then repeat each payment request once. Verify that neither recipient sees a second credit. Check that a different wallet cannot read the gift.
 5. Record network, contract, source commit, tx links and any failures. Keep private financial inputs and wallet credentials out of the repository. If any check fails, stop before a larger round.

@@ -21,9 +21,9 @@ flowchart TD
   A[Sponsor reserve before opening] --> C[Freeze after deadline]
   B[Eligible gifts during window] --> C
   C --> D[Encrypted minimum of gifts and reserve]
-  D --> E[Beneficiary due = gifts plus match]
+  D --> E[Recipient due = gifts plus match]
   D --> F[Sponsor refund = reserve less match]
-  E --> G[Transfer to fixed beneficiary]
+  E --> G[Transfer to fixed recipient]
   F --> H[Transfer to fixed sponsor]
   G --> I[Reduce due by amount actually moved]
   H --> J[Reduce refund by amount actually moved]
@@ -35,7 +35,7 @@ The initial input is visible to its sender on their device. The wallet submits e
 
 | Owner | Evidence required before production | Block launch if |
 | --- | --- | --- |
-| Operator | Verify beneficiary control out of band, roster, close time, jurisdictional requirements and reserve policy. Rehearse with a real operator using test assets. | An incorrect destination, abandoned sponsor or zero match has no accepted remedy. |
+| Operator | Verify recipient control out of band, roster, close time, jurisdictional requirements and reserve policy. Rehearse with a real operator using test assets. | An incorrect destination, abandoned sponsor or zero match has no accepted remedy. |
 | Contract reviewer | Independent review of token restrictions, numeric bounds, replay protection, operator expiry, actual credit accounting, claim retries, roles and the access list. Reproduce the build from lockfiles. | Any material defect remains or deployed creation code and parameters differ from review. |
 | Integrator | Confirm production token, wrapper, RPC, relayer, decryption availability, custody assumptions and service costs against current registries. | Only mock assets are available or a critical service has no recovery procedure. |
 | QA | Test two donors, live expiry and reauthorisation while open, direct transfers, repeated claims, lost connections, replaced transactions, wrong accounts and mobile recovery on a release candidate. | A failed attempt can cause accidental duplicate spending or reveal someone else's receipt. |
@@ -62,3 +62,18 @@ Run `node scripts/gas.mjs` after installing the app dependencies. Compare output
 | Total | 20 | 0.0012902109 |
 
 This is the cost of the listed vault transactions only. It excludes minting, wrapping, approvals, failed attempts, hosting, RPC and protocol service charges. No mainnet or fiat cost is inferred. Before pricing a pilot, record these separately and budget for retries, support and independent review.
+
+## Release and rollback checks
+
+The [29 December review](release-review.md#current-release) covers the deployed testnet interface. The vault and its fixed payment destinations did not change. The following checks apply to future frontend releases too.
+
+| Scenario | Required behaviour | If the check fails |
+| --- | --- | --- |
+| Dashboard download interrupted | Reload preserves the campaign URL. The sample remains reachable. | Check the deployed asset names and restore the last working frontend. |
+| Invalid link or unavailable public RPC | Keep campaign wallet controls hidden. Show either a corrected link path or a retry. | Verify the creation transaction and provider availability before connecting. |
+| Donor approves spending | Keep the entered amount for review. Sending still needs a separate signature. | Check the previous receipt and permission before another attempt. |
+| Another wallet calculates the payout first | Refresh the campaign. Do not treat calculation as a transfer. | Read the latest state and look for a payment request before signing. |
+| Private result shows zero remaining | Hide the wallet’s payment action while that result is visible. A hidden result clears the hint. | Recheck the remaining amount. A repeat transaction can cost gas. |
+| Recipient or observer opens a completed campaign | Offer balance inspection without asking for new test tokens. | Check the account, campaign phase and network before taking action. |
+
+Redeploying the frontend cannot reverse a transaction or change a vault. Preserve the original deployment links, transaction hashes and compatible browser artifact. After rollback, verify the [public preview](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) and run the [role checks](protocol.md#role-checks) before resuming a rehearsal.

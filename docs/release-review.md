@@ -1,10 +1,34 @@
-# Matchlock testnet release review · 26 December 2026
+# Matchlock testnet release review · 29 December 2026
 
-## Scope
+## Current release
+
+[Application revision 91ef515](https://github.com/Tajudeeen/matchlock/commit/91ef515c4467b8241f5028f4dd14acfded340e97) · [Dashboard](https://matchlock-esde.onrender.com/#testnet) · [Public testnet results](https://matchlock-esde.onrender.com/#evidence)
+
+The dashboard separates opening a campaign from starting one. The app checks a shared campaign before enabling wallet access. Once connected, the instructions depend on role, timing, deposit attempts and spending permission. A completed campaign offers balance checks. Only an authorised private view can tell the user whether a payment remains.
+
+| Check on 29 December | Result | Scope |
+| --- | --- | --- |
+| `npm test` | 23 Node and 20 Hardhat tests passed | Includes guidance, accounting, receipt access and local mock FHE |
+| `npm run build` and `npm run offline` | Passed | Web build and standalone sample |
+| `npm run ui` | Passed at 1300, 360 and 390 pixels | Chromium, simulated wallets, interrupted load, malformed links and network outage. The 390-pixel run uses the offline file. |
+| [Read-only role checks](protocol.md#role-checks) | Observer, sponsor, recipient and two donor addresses passed | Simulated accounts on the deployed third campaign. No private values read. |
+| `npm run check` | BSC testnet block 151282474 | Read-only simulations of deployment, encrypted arithmetic, permissions and token conversion |
+| [Stress checks](../README.md#read-only-stress-checks) | All three vaults at block 151282573 | Access lists, late deposits, repeat calculation and both payment paths simulated |
+| Contract compatibility | Browser ABI and creation bytecode matched the compiled vault | No contract redeployment or change in custody |
+| Deployment smoke test | Served dashboard bytes matched the local build | Third campaign preview and sponsor draft opened |
+
+### Open checks
+
+- Reopen the [private settlement receipt](../README.md#verify-a-private-settlement-receipt) with the original sponsor and recipient wallets. The earlier mobile balance report does not cover the full historical receipt.
+- Complete [permission expiry and renewal](../README.md#check-spending-permission-renewal) while donations remain open.
+- Obtain an [independent organiser walkthrough](field-guide.md#interview-and-walkthrough). Record confusion separately from willingness to pilot.
+- Complete the [production gates](production.md#release-gates), including independent review, before considering real assets.
+
+## Historical checks · 26 December 2026
 
 Internal checks on the BSC testnet prototype. No independent audit or mainnet approval.
 
-The tester reopened [round three](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) in a mobile wallet after settlement on desktop. They reported the beneficiary role, finalized campaign, zero outstanding payout and expected updated private balance. The device recovered the campaign from its public URL with the same beneficiary account. This does not test a lost key, a replaced transaction or recovery of a pending operation. No wallet secrets or private balances are published.
+The tester reopened [round three](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) in a mobile wallet after settlement on desktop. They reported the recipient role, finalized campaign, zero outstanding payout and expected updated private balance. The device recovered the campaign from its public URL with the same recipient account. This does not test a lost key, a replaced transaction or recovery of a pending operation. No wallet secrets or private balances are published.
 
 ## Dependency and build checks
 

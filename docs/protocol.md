@@ -24,3 +24,20 @@ Both escrow designs prevented duplicate settlement in these cases. The reason to
 ## Separate live permission check
 
 Run `node scripts/observer.mjs` with network access after installing dependencies. A new disposable wallet signs its own off-chain viewing permit. The [recorded SDK response](../evidence/observer.log) was NotEntitledError for pilot 2, donor receipt 0. No payment was sent. This tests the ordinary SDK permission path for one account and handle. It does not establish where downstream enforcement occurs, cover every handle, or exclude inference from public data. A timeout or generic error fails the check.
+
+## Role checks
+
+The six settlement fixtures above remain unchanged. The following checks ask a different question. Does the application show each wallet the right actions at the right time?
+
+Run `npm run build` followed by `node tests/public-round.mjs` from the repository root. The [test](../tests/public-round.mjs) queries the deployed third campaign at 360 pixels wide. It checks that the preview makes no account requests, then supplies public addresses through a simulated provider that cannot sign. The campaign has already closed.
+
+| Address simulated | Expected interface |
+| --- | --- |
+| Observer | Public summary, no personal payout or refund checks, optional payments collapsed |
+| Sponsor | Remaining refund and private settlement receipt, no recipient payout check |
+| Recipient | Remaining payout and private settlement receipt, no sponsor refund check |
+| Each of two invited donors | Own contribution controls, no sponsor or recipient settlement receipt |
+
+The [guidance tests](../tests/safety.test.mjs) also exercise funding, open donations, closed donations and calculated payments. They distinguish a spending permission from a credited deposit. The [settlement history tests](../tests/settlement.test.mjs) distinguish an original zero award, a fully paid amount, a partial payment and an outstanding amount.
+
+These are interface and accounting checks. The address simulation cannot show that an individual controls a wallet, decrypt a receipt or prove a particular transfer amount. Use the [original-wallet procedure](../README.md#verify-a-private-settlement-receipt) for that check.
