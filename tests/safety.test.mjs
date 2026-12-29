@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   campaignPhase,
+  nextStepForCampaign,
   receiptIndex,
   terms,
   pendingKey,
@@ -83,4 +84,31 @@ test("receipt selection cannot go beyond the recorded history", () => {
     assert.equal(receiptIndex(s, 3n), null);
   assert.equal(receiptIndex("0", 0n), null);
   assert.equal(receiptIndex("2", 3n), 2n);
+});
+
+test("guidance follows the wallet role, deposit attempts and live permission", () => {
+  const help = nextStepForCampaign;
+  for (const [phase, role] of [
+    ["Funding", "Sponsor"],
+    ["Open", "Eligible donor"],
+  ]) {
+    assert.match(help(phase, role, 0n, false), /Approve spending/);
+    assert.match(help(phase, role, 0n, true), /Spending is approved/);
+    assert.match(help(phase, role, 1n, false), /Check/);
+  }
+  assert.match(help("Open", "Sponsor", 0n, false), /no match/);
+  assert.match(help("Funding", "Eligible donor", 0n, false), /Wait/);
+  assert.match(help("Finalized", "Recipient", 0n, false), /payout/);
+  assert.match(help("Finalized", "Sponsor", 1n, false), /refund/);
+  assert.match(help("Finalized", "Eligible donor", 2n, false), /receipts/);
+  assert.match(
+    help("Finalized", "Eligible donor", 0n, false),
+    /no gift receipts/,
+  );
+  for (const phase of ["Funding", "Open", "Ready to close", "Finalized"]) {
+    assert.doesNotMatch(
+      help(phase, "Observer", 0n, false),
+      /Approve spending|Send your gift|Check your private/,
+    );
+  }
 });

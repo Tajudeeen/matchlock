@@ -54,6 +54,7 @@ import {
   terms,
   verifyAccount,
   isHash,
+  nextStepForCampaign,
 } from "./roundSafety";
 import { Countdown, RoundShelf } from "./RoundTools";
 const txlink = (hash: string) => (
@@ -124,6 +125,10 @@ function Schedule({ delay, duration }: { delay: string; duration: string }) {
   );
 }
 export default function Lab({ address: hash }: { address?: string }) {
+  // A zero remainder can only be known during an authorised private view.
+  // Hide the hint along with the amount, including on tab switches.
+  const [nothingDue, setNothingDue] = useState(false);
+  const errorBox = useRef<HTMLParagraphElement>(null);
   const [repeat, repeatAddress] = useState("");
   const [draftError, setDraftError] = useState("");
   const [health, setHealth] = useState("");
@@ -138,6 +143,9 @@ export default function Lab({ address: hash }: { address?: string }) {
     [confirm, review] = useState(""),
     [missing, setMissing] = useState(""),
     [pending, setPending] = useState("");
+  useEffect(() => {
+    if (error && !busy) errorBox.current?.focus();
+  }, [error, busy]);
   const draft = useDraft();
   const [start, chooseStart] = useState(() => !!draft.notice);
   const [linkInput, setLinkInput] = useState("");
@@ -163,7 +171,10 @@ export default function Lab({ address: hash }: { address?: string }) {
     recipient = s?.account === s?.to;
   useEffect(() => {
     if (!result) return;
-    const hide = () => reveal("");
+    const hide = () => {
+      setNothingDue(false);
+      reveal("");
+    };
     const timer = setTimeout(hide, 30000);
     const onVisibility = () => {
       if (document.hidden) hide();
@@ -280,6 +291,7 @@ export default function Lab({ address: hash }: { address?: string }) {
   async function run(fn: () => Promise<void>) {
     setError("");
     setStatus("");
+    setNothingDue(false);
     setBusy("Checking wallet…");
     reveal("");
     try {
@@ -463,7 +475,7 @@ export default function Lab({ address: hash }: { address?: string }) {
       location.hash = "testnet/" + confirmed;
       return;
     }
-    setAmount("");
+    if (action !== "Authorize") setAmount("");
     try {
       await connect();
     } catch {
@@ -578,7 +590,15 @@ export default function Lab({ address: hash }: { address?: string }) {
         "",
         kind,
       );
-    if (kind === "Finalize") return track(await r.finalize(), false, "", kind);
+    if (kind === "Finalize") {
+      if (time < s.end! || (await r.finalized())) {
+        throw Error(
+          "The campaign is still open or payments were already calculated. Refresh state to see the next step.",
+        );
+      }
+      await verifyAccount(eth(), s.account);
+      return track(await r.finalize(), false, "", kind);
+    }
     if (kind === "Pay beneficiary" || kind === "Return reserve")
       return track(await r.claim(kind === "Return reserve"), false, "", kind);
     if (kind !== "Deposit") throw Error("Unknown action");
@@ -657,6 +677,11 @@ export default function Lab({ address: hash }: { address?: string }) {
       const { paid, status } = reconcile(original, remaining);
       if (!history.attempt && paid !== 0n)
         throw Error("Could not confirm claim activity.");
+      if (document.hidden)
+        throw Error(
+          "Receipt hidden while you were away. Open it again to view it.",
+        );
+      setNothingDue(remaining === 0n);
       reveal(
         <section className="historyReceipt">
           <h3>
@@ -724,6 +749,9 @@ export default function Lab({ address: hash }: { address?: string }) {
       const n = values[handle];
       if (typeof n !== "bigint")
         throw Error("Amount not verified. Try again after synchronization.");
+      if (document.hidden)
+        throw Error("Amount hidden while you were away. View it again.");
+      setNothingDue((kind === "due" || kind === "unused") && n === 0n);
       reveal(
         ((
           {
@@ -772,6 +800,11 @@ export default function Lab({ address: hash }: { address?: string }) {
       {actionLabel(kind)}
     </button>
   );
+  const balanceOnly =
+    !!r &&
+    !(owner
+      ? s?.phase === "Funding"
+      : s?.eligible && (s.phase === "Funding" || s.phase === "Open"));
   const deposit = owner
     ? s?.phase === "Funding"
     : s?.eligible && s.phase === "Open";
@@ -931,7 +964,13 @@ export default function Lab({ address: hash }: { address?: string }) {
                   aria-expanded={setup}
                   onClick={() => setSetup(!setup)}
                 >
-                  {setup ? "Hide token setup" : "Get test tokens"}
+                  {balanceOnly
+                    ? setup
+                      ? "Hide balance tools"
+                      : "Check token balance"
+                    : setup
+                      ? "Hide token setup"
+                      : "Get test tokens"}
                 </button>
                 <LinkOut href={faucet}>tBNB faucet</LinkOut>
               </div>
@@ -949,6 +988,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                   <TestTokens
                     key={s.account}
                     wallet={s}
+                    balanceOnly={balanceOnly}
                     run={run}
                     track={track}
                     disabled={!!pending || !!busy}
@@ -1006,7 +1046,11 @@ export default function Lab({ address: hash }: { address?: string }) {
               {busy && <progress aria-label="Processing wallet action" />}
             </div>
             {syncWarning && <p role="status">{syncWarning}</p>}
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <p ref={errorBox} tabIndex={-1} role="alert">
+                {error}
+              </p>
+            )}
             {tx && !pending && txlink(tx)}
             {s && hash && isHash(hash) && (
               <p>Campaign creation · {txlink(hash)}</p>
@@ -1062,21 +1106,12 @@ export default function Lab({ address: hash }: { address?: string }) {
                       />
                     )}
                     <Note>
-                      {s.phase === "Funding"
-                        ? owner
-                          ? s.n
-                            ? "Select Check matching funds to see what arrived before adding more."
-                            : "Approve spending, add matching funds and check your deposit before donations open. Approval alone adds no money."
-                          : "The sponsor can add matching funds now. Donations open when the timer ends."
-                        : s.phase === "Open"
-                          ? s.eligible
-                            ? s.n
-                              ? "View your latest contribution before sending another gift."
-                              : "Approve spending, send your gift, then view your contribution to check what arrived."
-                            : "Only approved donors can give now. After the deadline, anyone can calculate the payments."
-                          : s.phase === "Ready to close"
-                            ? "Choose Calculate payouts once to determine the payout and refund."
-                            : "The amounts have been calculated. Sending a payment again still costs a network fee, even if nothing is left to pay."}
+                      {nextStepForCampaign(
+                        s.phase!,
+                        role,
+                        s.n ?? 0n,
+                        !!s.authorized,
+                      )}
                     </Note>
                     <p>Role · {role}</p>
                     <p>
@@ -1152,11 +1187,13 @@ export default function Lab({ address: hash }: { address?: string }) {
                     >
                       Copy round link
                     </button>
-                    <Note>
-                      The sponsor adds up to one token per token donated. The
-                      match can be zero. Use the buttons here. Tokens sent
-                      directly to the campaign address may be lost.
-                    </Note>
+                    {deposit && (
+                      <Note>
+                        The sponsor adds up to one token per token donated. The
+                        match can be zero. Use the buttons here. Tokens sent
+                        directly to the campaign address may be lost.
+                      </Note>
+                    )}
                     {deposit && (
                       <>
                         <p>
@@ -1185,6 +1222,8 @@ export default function Lab({ address: hash }: { address?: string }) {
                         <label>
                           Amount · cUSDCMock
                           <input
+                            disabled={!!busy || !!pending}
+                            autoComplete="off"
                             value={amount}
                             inputMode="decimal"
                             onChange={(e) => setAmount(e.target.value)}
@@ -1209,7 +1248,19 @@ export default function Lab({ address: hash }: { address?: string }) {
                         Remove spending permission
                       </button>
                     )}
-                    {s.phase === "Ready to close" && btn("Finalize")}
+                    {s.phase === "Ready to close" &&
+                      (owner || recipient ? (
+                        btn("Finalize")
+                      ) : (
+                        <details className="shelf">
+                          <summary>Help calculate payments (optional)</summary>
+                          <p>
+                            You pay a network fee. The campaign rules determine
+                            both amounts.
+                          </p>
+                          {btn("Finalize")}
+                        </details>
+                      ))}
                     {s.n! > 0n && (
                       <>
                         <label>
@@ -1266,7 +1317,7 @@ export default function Lab({ address: hash }: { address?: string }) {
                         </button>
                       </>
                     )}
-                    {owner && (
+                    {owner && s.n! > 0n && (
                       <button
                         className="ghost wide"
                         disabled={!!busy}
@@ -1306,9 +1357,15 @@ export default function Lab({ address: hash }: { address?: string }) {
                       </button>
                     )}
                     {result && (
-                      <div className="liveResult">
+                      <div className="liveResult" role="status">
                         {result}{" "}
-                        <button className="link" onClick={() => reveal("")}>
+                        <button
+                          className="link"
+                          onClick={() => {
+                            setNothingDue(false);
+                            reveal("");
+                          }}
+                        >
                           Hide
                         </button>
                       </div>
@@ -1324,15 +1381,26 @@ export default function Lab({ address: hash }: { address?: string }) {
                             ? "Return my unused matching funds"
                             : recipient
                               ? "Send my payout"
-                              : "Send payment or refund"}
+                              : "Help send payments (optional)"}
                         </summary>
                         <p>
                           Anyone can start these payments. The money always goes
                           to the wallets chosen at the start. Check what is
                           still owed before repeating a payment.
                         </p>
-                        {recipient && btn("Pay beneficiary")}
-                        {owner && btn("Return reserve")}
+                        {result && nothingDue ? (
+                          <p role="status">
+                            {owner
+                              ? "No refund remains."
+                              : "No payout remains."}{" "}
+                            No further payment is needed for your wallet.
+                          </p>
+                        ) : (
+                          <>
+                            {recipient && btn("Pay beneficiary")}
+                            {owner && btn("Return reserve")}
+                          </>
+                        )}
                         {owner || recipient ? (
                           <details>
                             <summary>
@@ -1520,6 +1588,13 @@ export default function Lab({ address: hash }: { address?: string }) {
                         : "Calculate the recipient’s payout and any refund for the sponsor. This fixes both amounts. A separate payment is required to send the tokens. Campaign address " +
                           String(r?.target)}
           </p>
+          {(confirm === "Pay beneficiary" || confirm === "Return reserve") && (
+            <p>
+              This request costs a network fee even if the balance is zero. Only
+              the receiving wallet can check the private amount. Confirm what is
+              still owed before proceeding.
+            </p>
+          )}
           {confirm === "Deploy" && (
             <>
               <label htmlFor="confirm-recipient">

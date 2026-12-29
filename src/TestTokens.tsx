@@ -20,6 +20,7 @@ import {
 import { fmt } from "./domain";
 type Wallet = { account: string; gas: bigint; provider: BrowserProvider };
 type Props = {
+  balanceOnly: boolean;
   wallet: Wallet;
   disabled: boolean;
   run: (fn: () => Promise<void>) => Promise<void>;
@@ -30,7 +31,13 @@ type Props = {
   ) => Promise<void>;
 };
 const ethereum = () => (window as any).ethereum;
-export default function TestTokens({ wallet, disabled, run, track }: Props) {
+export default function TestTokens({
+  wallet,
+  disabled,
+  run,
+  track,
+  balanceOnly,
+}: Props) {
   const [state, set] = useState<Setup>(),
     [err, error] = useState(false),
     [action, review] = useState<Operation>(),
@@ -77,7 +84,13 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
   }
   async function submit() {
     review(undefined);
-    if (!state || !action || disabled) return;
+    if (
+      !state ||
+      !action ||
+      disabled ||
+      (balanceOnly && action !== "Reset allowance")
+    )
+      return;
     await guard();
     if ((await provider.getBalance(account)) === 0n)
       throw Error("Add test gas first.");
@@ -104,6 +117,8 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
       await guard();
       if (typeof values[h] !== "bigint")
         throw Error("Balance unavailable. Retry after synchronization.");
+      if (document.hidden)
+        throw Error("Balance hidden while you were away. Reveal it again.");
       show(fmt(values[h]) + " cUSDCMock");
     } finally {
       sdk.terminate();
@@ -116,12 +131,25 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
       : op + " " + fmt(quantity(op, state!)) + " USDCMock";
   return (
     <div className="setup">
-      <h3>Prepare 10 cUSDCMock</h3>
-      <p>
-        Sponsors and donors need private test tokens (cUSDCMock). If you only
-        receive a payment, you just need tBNB to pay network fees. Get it from
-        the faucet above, then refresh.
-      </p>
+      {balanceOnly ? (
+        <>
+          <h3>Wallet balance</h3>
+          <p>
+            This balance covers your entire wallet. To check a specific payment,
+            use the campaign receipts. You don’t need to create tokens to
+            receive a payment.
+          </p>
+        </>
+      ) : (
+        <>
+          <h3>Prepare 10 cUSDCMock</h3>
+          <p>
+            Sponsors and donors need private test tokens (cUSDCMock). If you
+            only receive a payment, you just need tBNB to pay network fees. Get
+            it from the faucet above, then refresh.
+          </p>
+        </>
+      )}
       {err ? (
         <p role="alert">
           Could not verify the official token pair. Check your network and
@@ -157,59 +185,64 @@ export default function TestTokens({ wallet, disabled, run, track }: Props) {
               Hide balance
             </button>
           )}
-          <ol className="tokenSteps">
-            <li>
-              Mint means create free USDCMock test tokens. You only need enough
-              to reach 10.
-            </li>
-            <li>
-              Approve lets the converter use exactly 10 tokens. This step does
-              not move them.
-            </li>
-            <li>
-              Wrap converts 10 public tokens into 10 private tokens in this
-              wallet.
-            </li>
-          </ol>
-          <Note>
-            Minting and wrapping amounts are public. Each action needs a
-            separate wallet confirmation. If you already wrapped, reveal your
-            balance before starting another batch.
-          </Note>
-          {wrapped ? (
+          {!balanceOnly && (
             <>
-              <p role="status">
-                Conversion confirmed. Reveal your balance to check how many
-                private tokens arrived.
-              </p>
+              <ol className="tokenSteps">
+                <li>
+                  Mint means create free USDCMock test tokens. You only need
+                  enough to reach 10.
+                </li>
+                <li>
+                  Approve lets the converter use exactly 10 tokens. This step
+                  does not move them.
+                </li>
+                <li>
+                  Wrap converts 10 public tokens into 10 private tokens in this
+                  wallet.
+                </li>
+              </ol>
+              <Note>
+                Minting and wrapping amounts are public. Each action needs a
+                separate wallet confirmation. If you already wrapped, reveal
+                your balance before starting another batch.
+              </Note>
+              {wrapped ? (
+                <>
+                  <p role="status">
+                    Conversion confirmed. Reveal your balance to check how many
+                    private tokens arrived.
+                  </p>
+                  <button
+                    className="link"
+                    disabled={disabled}
+                    onClick={() => finish(false)}
+                  >
+                    Prepare another batch
+                  </button>
+                </>
+              ) : (
+                step && (
+                  <button
+                    className="wide"
+                    disabled={disabled || gas === 0n}
+                    onClick={() => review(step)}
+                  >
+                    {label(step)}
+                  </button>
+                )
+              )}
+            </>
+          )}
+          {state.allowance !== 0n &&
+            (balanceOnly || step !== "Reset allowance") && (
               <button
                 className="link"
-                disabled={disabled}
-                onClick={() => finish(false)}
-              >
-                Prepare another batch
-              </button>
-            </>
-          ) : (
-            step && (
-              <button
-                className="wide"
                 disabled={disabled || gas === 0n}
-                onClick={() => review(step)}
+                onClick={() => review("Reset allowance")}
               >
-                {label(step)}
+                Cancel conversion permission
               </button>
-            )
-          )}
-          {state.allowance !== 0n && step !== "Reset allowance" && (
-            <button
-              className="link"
-              disabled={disabled || gas === 0n}
-              onClick={() => review("Reset allowance")}
-            >
-              Cancel conversion permission
-            </button>
-          )}
+            )}
         </>
       )}
       <div className="row space">

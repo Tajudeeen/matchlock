@@ -1,4 +1,4 @@
-// Opt-in live reads with a synthetic observer. No wallet or signing capabilities.
+// Opt-in live reads with synthetic accounts. No wallet or signing capabilities.
 import portable from "@sparticuz/chromium";
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -14,9 +14,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  let account = "0x" + "1".repeat(40);
   const rpc = async ({ method, params = [] }) => {
     if (["eth_accounts", "eth_requestAccounts"].includes(method))
-      return ["0x" + "1".repeat(40)];
+      return [account];
     assert.ok(
       [
         "eth_chainId",
@@ -96,6 +97,9 @@ try {
     await page.locator(".publicCampaign").innerText(),
     /The sponsor submitted a deposit. The amount is private and may be zero/,
   );
+  const [sponsor, recipient] = await page
+    .locator(".publicCampaign dd")
+    .allTextContents();
   console.log("Verified public preview before any wallet requests.");
   await page.getByText("Connect wallet", { exact: true }).click();
   await page
@@ -113,6 +117,70 @@ try {
     await page.getByText("View private settlement receipt").count(),
     0,
   );
+  assert.equal(
+    await page.locator(".claimPanel").evaluate((el) => el.open),
+    false,
+  );
+  for (const [address, role, label] of [
+    [sponsor, "Sponsor", "Check remaining refund"],
+    [recipient, "Recipient", "Check remaining payout"],
+    [
+      "0x62fe319e3f9310db07414e0f1ccaa2f8db06f1c7",
+      "Eligible donor",
+      "View my contribution",
+    ],
+    [
+      "0x1e28E3D7aBE8ff43D2eA39aC45dfEA37b90B71bB",
+      "Eligible donor",
+      "View my contribution",
+    ],
+  ]) {
+    account = address;
+    const before = walletRequests;
+    await page.reload();
+    const connect = page.getByRole("button", { name: "Connect wallet" });
+    await connect.waitFor({ timeout: 35000 });
+    assert.equal(walletRequests, before);
+    await connect.click();
+    await page
+      .getByText("Role · " + role, { exact: true })
+      .waitFor({ timeout: 75000 });
+    assert.equal(
+      await page.getByText("Get test tokens", { exact: true }).count(),
+      0,
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "Check token balance" }).count(),
+      1,
+    );
+    for (const option of [
+      "Check remaining refund",
+      "Check remaining payout",
+      "View my contribution",
+    ]) {
+      assert.equal(
+        await page.getByRole("button", { name: option, exact: true }).count(),
+        Number(option === label),
+      );
+    }
+    assert.equal(
+      await page
+        .getByText("View private settlement receipt", { exact: true })
+        .count(),
+      Number(role !== "Eligible donor"),
+    );
+    assert.equal(
+      await page.locator(".claimPanel").evaluate((el) => el.open),
+      role !== "Eligible donor",
+    );
+    assert.equal(await page.locator(".liveResult").count(), 0);
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    console.log("Read-only role check passed:", role);
+  }
   assert.deepEqual(errors, []);
   console.log(
     "360px synthetic observer loaded the real third vault. Finalized summary visible, private recipient controls absent. No signing.",

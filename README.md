@@ -108,6 +108,17 @@ To reproduce the [recorded check](evidence/deployment-check.log) without a walle
 4. After donations close, anyone can select **Calculate payouts** once. This step fixes the amounts. Use **Pay recipient** and **Refund sponsor** to send any money owed. These buttons always pay the recipients chosen at creation. Each transaction costs a test network fee.
 5. Check the private receipt before repeating a payment. If confirmation is delayed, check the saved transaction link and wallet history. Never publish personal donor records, secret keys or viewing credentials.
 
+### What should I see when a campaign ends?
+
+| Connected wallet | What to check |
+| --- | --- |
+| Sponsor | Check your remaining refund. Return unused funds only if a balance remains. |
+| Recipient | Check your remaining payout. If it is zero, open the private settlement receipt to distinguish a completed payment from an original amount of zero. |
+| Invited donor | Check each contribution receipt. A recorded deposit can credit zero. |
+| Other wallet | Review public transactions. Helping calculate or send payments is optional and costs a network fee. |
+
+**Payments calculated** means the payout and refund were fixed. A payment request alone cannot confirm how much arrived. When your private view shows zero remaining, the app replaces your payment button with a completion message. Hiding the private result clears that hint too. Check again before retrying.
+
 ### Check spending permission renewal
 
 Use a fresh test campaign with a donation window of at least 20 minutes. A completed campaign cannot reopen. As an approved donor, select **Approve spending** near the start of the donation window. Wait over ten minutes without sending a gift. Choose **Refresh state** while donations are still open. **Approve spending** should return. Approve again, send a single small test gift and check the receipt. The two approvals must not record gifts. Only the one signed gift should appear. Record the public transaction links and whether the test passed. Keep private amounts off public reports.
@@ -211,11 +222,11 @@ Run from the repository root after local setup. The observer script signs only a
     node scripts/observer.mjs
     node tests/public-round.mjs
 
-The [20 vault receipts](evidence/gas.csv) cost 0.0012902109 tBNB in total. Setup and service costs are excluded. The last command uses a synthetic read-only observer in a mobile-width browser against a deployed vault. It cannot sign a payment. Historical checks need an RPC with historical state.
+The [20 vault receipts](evidence/gas.csv) cost 0.0012902109 tBNB in total. Setup and service costs are excluded. The last command loads the third vault at mobile width using a read-only provider. It checks the public preview before account access, then simulates the observer, sponsor, recipient and both donor addresses. It checks which controls appear without signing, decrypting or proving ownership of any wallet. Historical checks need an RPC with historical state.
 
 ## Evidence and limits
 
-Run `npm test` for the current 22 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clear draft, simulated wallet switching and explicit sponsor confirmation. The older evidence files below record the earlier release.
+Run `npm test` for the current 23 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clear draft, simulated wallet switching and explicit sponsor confirmation. The older evidence files below record the earlier release.
 
 - evidence/tests.log records 19 local Hardhat mock-FHE cases and 17 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.

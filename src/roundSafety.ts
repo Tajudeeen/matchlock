@@ -114,3 +114,56 @@ export function receiptIndex(raw: string, count: bigint) {
   const n = BigInt(raw);
   return n < count ? n : null;
 }
+
+// Use only public role and phase data for the next step. Never infer a payment
+// or a positive contribution from the number of transactions.
+export function nextStepForCampaign(
+  phase: string,
+  role: string,
+  attempts: bigint,
+  authorized: boolean,
+) {
+  const funding = phase === "Funding";
+  const sponsor = role === "Sponsor";
+  const donor = role === "Eligible donor";
+  if (phase === "Finalized") {
+    if (sponsor || role === "Recipient")
+      return (
+        "Check your private " +
+        (sponsor ? "refund" : "payout") +
+        " first. If nothing remains, you’re done. A repeat request still costs a network fee."
+      );
+    if (donor)
+      return attempts
+        ? "Check your gift receipts below. You don’t need to send another payment."
+        : "Donations have closed. This wallet has no gift receipts for this campaign.";
+    return "Payments have been calculated. You can inspect the public transactions without signing anything.";
+  }
+  if (phase === "Ready to close")
+    return sponsor || role === "Recipient"
+      ? "Calculate payouts once. Sending the payout and refund takes separate transactions."
+      : "Donations have closed. Anyone can calculate payouts, but you don’t need to sign anything.";
+  if ((funding && sponsor) || (phase === "Open" && donor)) {
+    if (attempts)
+      return sponsor
+        ? "Check matching funds before adding more. A deposit attempt can credit zero."
+        : "Check your latest receipt before giving again. Each gift is separate and final.";
+    return (
+      (authorized
+        ? "Spending is approved. "
+        : "Approve spending first. Approval moves no tokens. Then ") +
+      (sponsor
+        ? "Add matching funds and check your deposit."
+        : "Send your gift and check your receipt.")
+    );
+  }
+  if (sponsor)
+    return attempts
+      ? "Funding has ended. You can check what arrived while donations are open."
+      : "The funding window closed without a deposit. Gifts will receive no match.";
+  if (funding && donor)
+    return "Wait for donations to open. You can prepare private test tokens now.";
+  return funding
+    ? "The sponsor can fund the campaign now. No action is needed from you."
+    : "Donations are open. You don’t need to sign anything.";
+}
