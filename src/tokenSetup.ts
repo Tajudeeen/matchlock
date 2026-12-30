@@ -57,6 +57,7 @@ export async function prepare(
   account: string,
   action: Operation,
   expected: Setup,
+  beforeSend: () => Promise<void>,
 ) {
   const current = await inspect(provider, account);
   if (
@@ -74,6 +75,7 @@ export async function prepare(
   const amount = quantity(action, current);
   const underlying = new Contract(mock, mockAbi, signer);
   const asset = new Contract(wrapper, wrapAbi, signer);
+  await beforeSend();
   if (action === "Mint") return underlying.mint(account, amount);
   if (action === "Wrap") return asset.wrap(account, amount);
   return underlying.approve(wrapper, amount);

@@ -1,0 +1,13 @@
+BSC testnet, pilot 2 block 151517325 disposable observer
+Observer signed its own viewing permit.
+donor 1 receipt 0 DENIED: NotEntitledError
+sponsor budget DENIED: NotEntitledError
+recipient remainder DENIED: NotEntitledError
+sponsor remainder DENIED: NotEntitledError
+BSC testnet, pilot 3 block 151517334 disposable observer
+Observer signed its own viewing permit.
+donor 1 receipt 0 DENIED: NotEntitledError
+donor 2 receipt 0 DENIED: NotEntitledError
+sponsor budget DENIED: NotEntitledError
+recipient remainder DENIED: NotEntitledError
+sponsor remainder DENIED: NotEntitledError

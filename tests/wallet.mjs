@@ -52,6 +52,29 @@ try {
       [id("decimals()").slice(0, 10)]: coder.encode(["uint8"], [6]),
     },
   );
+  await page.goto("http://127.0.0.1:4182/");
+  await page.evaluate(() => {
+    const frame = document.createElement("iframe");
+    frame.src = "/#testnet";
+    frame.id = "embedded";
+    document.body.appendChild(frame);
+  });
+  const embedded = page.frameLocator("#embedded");
+  await embedded.getByText("Read-only preview", { exact: true }).waitFor();
+  assert.equal(
+    await embedded.getByText("Connect wallet", { exact: true }).count(),
+    0,
+  );
+  assert.equal(
+    await embedded
+      .getByRole("link", { name: /Open Matchlock in a new tab/ })
+      .getAttribute("href"),
+    "http://127.0.0.1:4182/#testnet",
+  );
+  await page.evaluate(() => document.querySelector("#embedded").remove());
+  console.log(
+    "Embedded workspace stays read-only and offers a standalone link.",
+  );
   await page.goto("http://127.0.0.1:4182/#testnet");
   await page.getByRole("button", { name: "Start a campaign" }).click();
   const beneficiary = page.getByLabel("Recipient address");
@@ -174,6 +197,23 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  // Simulate a second tab persisting a transaction after opening the review.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "ml-pending:97:0x" + "1".repeat(40),
+      "tx:0x" + "a".repeat(64),
+    ),
+  );
+  await page.getByText("Continue to wallet").click();
+  await page.getByText(/Another transaction is pending/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.writes), []);
+  await page.evaluate(() =>
+    localStorage.removeItem("ml-pending:97:0x" + "1".repeat(40)),
+  );
+  console.log(
+    "Cross-tab pending transaction blocked token setup before wallet submission.",
+  );
+  await mint.click();
   await page.getByText("Continue to wallet").click();
   await page.getByText(/Request declined/).waitFor();
   assert.equal(await mint.isEnabled(), true);

@@ -23,7 +23,16 @@ Both escrow designs prevented duplicate settlement in these cases. The reason to
 
 ## Separate live permission check
 
-Run `node scripts/observer.mjs` with network access after installing dependencies. A new disposable wallet signs its own off-chain viewing permit. The [recorded SDK response](../evidence/observer.log) was NotEntitledError for pilot 2, donor receipt 0. No payment was sent. This tests the ordinary SDK permission path for one account and handle. It does not establish where downstream enforcement occurs, cover every handle, or exclude inference from public data. A timeout or generic error fails the check.
+Run `node scripts/observer.mjs` for campaign two and `node scripts/observer.mjs --third` for campaign three. Each run creates a disposable observer, signs an off-chain viewing permit for that campaign, reads the encrypted references at a pinned block and asks the ordinary SDK for access. The test expects an explicit `NotEntitledError` for each request. A missing reference, timeout, unrelated error or unexpected success fails the run. It prints no decrypted amounts or signatures.
+
+| Campaign | Block | Requested values | Denied |
+| --- | ---: | --- | ---: |
+| 2 | 151517325 | One donor receipt, budget, remaining payout and refund | 4/4 |
+| 3 | 151517334 | Two donor receipts, budget, remaining payout and refund | 5/5 |
+
+[30 December results](../evidence/observer-matrix.log) · [Earlier single-receipt run](../evidence/observer.log) · [Role permission checks](../evidence/pilot-review.log)
+
+The contract access checks compare each participant with the intended reader. The SDK tests above use unrelated observers. They cannot establish which downstream service denied access, confirm successful live viewing by the owners or exclude inference from timing and public conversions.
 
 ## Role checks
 

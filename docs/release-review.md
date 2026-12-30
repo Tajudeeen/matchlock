@@ -1,6 +1,34 @@
-# Matchlock testnet release review · 29 December 2026
+# Matchlock testnet release review · 30 December 2026
 
 ## Current release
+
+Internal testnet review on 30 December 2026. The starting revision was [ac0b195](https://github.com/Tajudeeen/matchlock/commit/ac0b195e9d0122503ad3120fbfd9e64375adb2d2). Changes below affect the app, tests and documentation. No new contract was deployed.
+
+### Findings and fixes
+
+- **Embedded workspace.** The observed site response included HSTS and nosniff but no frame restriction. Embedded testnet views now show a read-only preview and a standalone link. They never mount the wallet workspace. This is an application safeguard. Configure a response-level frame policy at the host before production.
+- **Pending wallet activity.** The token setup form used a pending flag from the last render. A transaction saved by another tab during review could be missed. The app now reads the account, chain and local pending records again before requesting token setup or campaign writes. A [browser test](../tests/wallet.mjs) inserts a pending record while the mint review is open and expects zero wallet submissions. The check cannot serialize simultaneous requests in separate tabs, devices or browser profiles.
+- **Incorrect settlement comparison.** The checker still looked for “Beneficiary” after the public records switched to “Recipient”. The [parser](../scripts/pilot-records.mjs) accepts both labels, asserts expected row counts and checks that all recorded claim and retry rows are present. The history script retries a transport timeout once on reads only. It verifies finalization and first and latest claim references for both roles across all three campaigns.
+- **Incomplete negative test coverage.** The [observer checks](protocol.md#separate-live-permission-check) now cover nine values in campaigns two and three. Each request received an explicit SDK permission denial. These checks never use participant keys.
+
+### Verification
+
+| Check | Result and boundary |
+| --- | --- |
+| Local tests | 26 Node tests and 20 Hardhat tests passed. Mock FHE exercises accounting and permission boundaries locally. |
+| Browser and build | TypeScript, production build, offline check and layouts at 360, 390 and 1300 px passed. A wallet click timed out after an account switch on the first run. The complete synthetic wallet suite passed on rerun with GPU acceleration disabled, including account isolation, cross-tab pending activity and embedded preview. |
+| Contract review | Checked chain and asset restrictions, fixed destinations, unique roster, time windows, per-sender counters, actual credited amounts, claim retries and access grants. The compiled ABI and creation bytecode matched the browser artifact. |
+| [Public chain checks](../evidence/pilot-review.log) | At block 151517343, role permissions matched for 13 encrypted references across three vaults. Public decryption was disabled on each. Late deposits and repeat finalization were rejected in simulation. Both claim paths simulated successfully. |
+| Receipt history | Verified six role histories against public transaction references. Recomputed all 20 [receipt fees](../evidence/gas.csv). Matching references do not establish plaintext amounts. |
+| Service checks | Chain 97 metadata and host code checks passed at block 151517318. Deployment, token and encrypted arithmetic simulations passed at block 151517389. |
+| Dependencies | npm reported zero frontend findings including development packages. The contract development toolchain retained 10 low findings through elliptic. npm suggested Hardhat 3.25.0, while the installed FHE plugin declares Hardhat 2. No forced major upgrade. |
+| Secrets | Pattern checks on current source, generated scripts and offline HTML found no confirmed embedded credentials. Two URL matches crossed the end of the oxlib.sh documentation string. This was a snapshot check, excluding prior Git history, hosting secrets and browser extensions. |
+
+### Outstanding work
+
+Use the [original-wallet receipt test](../README.md#verify-a-private-settlement-receipt), [open-window renewal test](../README.md#check-spending-permission-renewal) and [independent organiser walkthrough](field-guide.md#interview-and-walkthrough). Independent security review remains a [production gate](production.md#release-gates).
+
+## Previous release · 29 December 2026
 
 [Application revision 91ef515](https://github.com/Tajudeeen/matchlock/commit/91ef515c4467b8241f5028f4dd14acfded340e97) · [Dashboard](https://matchlock-esde.onrender.com/#testnet) · [Public testnet results](https://matchlock-esde.onrender.com/#evidence)
 

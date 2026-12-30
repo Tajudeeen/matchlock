@@ -83,6 +83,16 @@ export async function verifyAccount(
       "Wallet or network changed. Reconnect on BSC testnet before continuing.",
     );
 }
+// Check the current provider and storage again after slow RPC or SDK work.
+export async function verifyWrite(
+  wallet: Parameters<typeof verifyAccount>[0],
+  account: string,
+  storage: Pick<Storage, "getItem">,
+) {
+  await verifyAccount(wallet, account);
+  if (storage.getItem(pendingKey(account)) || storage.getItem("ml-pending"))
+    throw Error("Another transaction is pending. Refresh state first.");
+}
 export function deadline(target: number, now: number) {
   const seconds = Math.ceil(target - now);
   if (seconds <= 0) return "Window ended. Refresh state before continuing.";

@@ -3,48 +3,35 @@
 import assert from "node:assert/strict";
 import { JsonRpcProvider, Contract } from "ethers";
 import { readFileSync } from "node:fs";
+import { pilotRecords } from "./pilot-records.mjs";
 import { readHistory } from "../src/settlement.ts";
 const abi = JSON.parse(
   readFileSync(new URL("../src/vault.json", import.meta.url)),
 ).abi;
 const doc = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-const rounds = doc.split(/^## Round \d+ ·/m).slice(1);
-assert.equal(rounds.length, 3);
+const rounds = pilotRecords(doc);
 const rpc = process.env.BSC_RPC || "https://bsc-testnet-rpc.publicnode.com";
 const provider = new JsonRpcProvider(rpc, undefined, { batchMaxCount: 1 });
 try {
   assert.equal((await provider.getNetwork()).chainId, 97n);
   await Promise.all(
     rounds.map(async (section, i) => {
-      const rows = [
-        ...section
-          .split(/^## /m)[0]
-          .matchAll(
-            /^\| ([^|]+) \| (\d+) \| .*?bscscan.com\/tx\/(0x[a-fA-F0-9]{64})/gm,
-          ),
-      ];
-      const receipt = await provider.getTransactionReceipt(rows[0][3]);
+      const receipt = await provider.getTransactionReceipt(section.deployment);
       assert.ok(receipt?.contractAddress && receipt.status === 1);
       const vault = new Contract(receipt.contractAddress, abi, provider);
       for (const role of ["beneficiary", "sponsor"]) {
-        const h = await readHistory(
-          provider,
-          vault,
-          await vault[role](),
-          receipt.blockNumber,
+        const h = await retryRead(async () =>
+          readHistory(
+            provider,
+            vault,
+            await vault[role](),
+            receipt.blockNumber,
+          ),
         );
-        const claims = rows.filter((row) =>
-          (role === "beneficiary"
-            ? /^Beneficiary (claim|retry)/
-            : /^Sponsor refund/
-          ).test(row[1]),
-        );
-        assert.equal(
-          h.frozen,
-          rows.find((row) => row[1] === "Round finalization")[3],
-        );
-        assert.equal(h.first, claims[0]?.[3] ?? null);
-        assert.equal(h.attempt?.hash, claims.at(-1)?.[3]);
+        const claims = section[role];
+        assert.equal(h.frozen, section.frozen);
+        assert.equal(h.first, claims[0] ?? null);
+        assert.equal(h.attempt?.hash, claims.at(-1));
         console.log(
           "Round",
           i + 1,
@@ -56,4 +43,18 @@ try {
   );
 } finally {
   provider.destroy();
+}
+
+// Historical lookups require many RPC reads. Retry a transport timeout once,
+// never an assertion failure, a contract error or a transaction.
+async function retryRead(read) {
+  try {
+    return await read();
+  } catch (error) {
+    if (error.code !== "TIMEOUT") throw error;
+    console.warn(
+      "History request timed out. Retrying read-only verification once.",
+    );
+    return read();
+  }
 }

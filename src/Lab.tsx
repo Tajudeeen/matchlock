@@ -53,6 +53,7 @@ import {
   pendingKey as pendingFor,
   terms,
   verifyAccount,
+  verifyWrite,
   isHash,
   nextStepForCampaign,
 } from "./roundSafety";
@@ -124,7 +125,28 @@ function Schedule({ delay, duration }: { delay: string; duration: string }) {
     </div>
   );
 }
-export default function Lab({ address: hash }: { address?: string }) {
+export default function Lab({ address }: { address?: string }) {
+  if (window.self === window.top) return <WalletWorkspace address={address} />;
+  // Embedded previews never mount the wallet, account listeners or signing controls.
+  const route = address && isHash(address) ? "#testnet/" + address : "#testnet";
+  return (
+    <div className="slim">
+      <section className="intro">
+        <h1>Read-only preview</h1>
+        <p>
+          Open Matchlock in its own tab to connect a wallet or create a
+          campaign. Check the site address before signing.
+        </p>
+        <LinkOut href={location.origin + location.pathname + route}>
+          Open Matchlock in a new tab
+        </LinkOut>
+      </section>
+      {address && <PublicCampaign hash={address} onVerified={ignorePreview} />}
+    </div>
+  );
+}
+function ignorePreview() {}
+function WalletWorkspace({ address: hash }: { address?: string }) {
   // A zero remainder can only be known during an authorised private view.
   // Hide the hint along with the amount, including on tab switches.
   const [nothingDue, setNothingDue] = useState(false);
@@ -537,20 +559,15 @@ export default function Lab({ address: hash }: { address?: string }) {
     review("");
     if (!s || pending) throw Error("Resolve pending transactions first.");
     if (s.gas === 0n) throw Error("Add test gas and refresh before signing.");
-    await verifyAccount(eth(), s.account);
-    if (localStorage.getItem(pendingKey))
-      throw Error("Another transaction is pending. Refresh state first.");
+    const ready = () => verifyWrite(eth(), s.account, localStorage);
+    await ready();
     if (kind === "Deploy") {
       if (!accepted || !confirmsRecipient(to, repeat))
         throw Error("Confirm the full recipient address before deploying.");
       await checkServices(s);
-      await verifyAccount(eth(), s.account);
-      if (localStorage.getItem(pendingKey))
-        throw Error("Another transaction is pending. Refresh state first.");
     }
     const time = await now(s.provider);
-    if (Number(await eth().request({ method: "eth_chainId" })) !== 97)
-      throw Error("Wrong chain.");
+    await ready();
     setBusy("Review the request in your wallet…");
     if (kind === "Deploy") {
       const { donors, recipient } = terms(s.account, token, to, list);
@@ -560,6 +577,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         vault.bytecode,
         await s.provider.getSigner(s.account),
       );
+      await ready();
       const deployed = await factory.deploy(
         token,
         recipient,
@@ -596,7 +614,7 @@ export default function Lab({ address: hash }: { address?: string }) {
           "The campaign is still open or payments were already calculated. Refresh state to see the next step.",
         );
       }
-      await verifyAccount(eth(), s.account);
+      await ready();
       return track(await r.finalize(), false, "", kind);
     }
     if (kind === "Pay beneficiary" || kind === "Return reserve")
@@ -631,6 +649,7 @@ export default function Lab({ address: hash }: { address?: string }) {
         contractAddress: r.target as `0x${string}`,
       });
       await checkPermission();
+      await ready();
       setBusy("Sign the encrypted deposit…");
       await track(
         await r.deposit(encryptedValues[0], inputProof, s.n),

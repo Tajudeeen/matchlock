@@ -10,6 +10,7 @@ import {
   remember,
   readRounds,
   verifyAccount,
+  verifyWrite,
   deadline,
 } from "../src/roundSafety.ts";
 const addr = (d) => "0x" + d.repeat(40);
@@ -111,4 +112,33 @@ test("guidance follows the wallet role, deposit attempts and live permission", (
       /Approve spending|Send your gift|Check your private/,
     );
   }
+});
+
+test("the last write check reads fresh account, network and pending records", async () => {
+  const records = new Map();
+  const storage = { getItem: (key) => records.get(key) ?? null };
+  const wallet = {
+    request: async ({ method }) => (method === "eth_chainId" ? "0x61" : [s]),
+  };
+  records.set(pendingKey(b), "other wallet");
+  await verifyWrite(wallet, s, storage);
+  await assert.rejects(
+    verifyWrite(wallet, b, storage),
+    /Wallet or network changed/,
+  );
+  for (const key of [pendingKey(s), "ml-pending"]) {
+    records.set(key, "wait");
+    await assert.rejects(verifyWrite(wallet, s, storage), /pending/);
+    records.delete(key);
+  }
+  await assert.rejects(
+    verifyWrite(
+      {
+        request: async ({ method }) => (method === "eth_chainId" ? "0x1" : [s]),
+      },
+      s,
+      storage,
+    ),
+    /network changed/,
+  );
 });

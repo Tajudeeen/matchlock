@@ -17,6 +17,7 @@ import {
   type Setup,
   type Operation,
 } from "./tokenSetup";
+import { verifyWrite } from "./roundSafety";
 import { fmt } from "./domain";
 type Wallet = { account: string; gas: bigint; provider: BrowserProvider };
 type Props = {
@@ -94,7 +95,13 @@ export default function TestTokens({
     await guard();
     if ((await provider.getBalance(account)) === 0n)
       throw Error("Add test gas first.");
-    await track(await prepare(provider, account, action, state), false, action);
+    await track(
+      await prepare(provider, account, action, state, () =>
+        verifyWrite(ethereum(), account, localStorage),
+      ),
+      false,
+      action,
+    );
     if (action === "Wrap") finish(true);
   }
   async function decrypt() {

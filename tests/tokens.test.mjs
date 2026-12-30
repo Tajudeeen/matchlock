@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {batch,nextStep,quantity,wrapper,mock,prepare,inspect} from '../src/tokenSetup.ts'
 import {Interface,ZeroAddress} from 'ethers'
 import {mockAbi,wrapAbi} from '../src/tokenSetup.ts'
+const ready = async()=>{}
 const account='0x1111111111111111111111111111111111111111'
 const api=new Interface([...mockAbi,...wrapAbi])
 function setup(balance,allowance,asset=mock){
@@ -23,7 +24,7 @@ test('exact calldata for partial top-up, bounded approval, reset and wrap',async
  const state={balance,allowance}
  assert.equal(nextStep(state),op)
  assert.equal(quantity(op,state),n)
- const tx=await prepare(setup(balance,allowance),account,op,state)
+ const tx=await prepare(setup(balance,allowance),account,op,state,ready)
  assert.equal(tx.to,to)
  assert.equal(tx.data,api.encodeFunctionData(fn,[recipient,n]))
  }
@@ -31,7 +32,15 @@ test('exact calldata for partial top-up, bounded approval, reset and wrap',async
 test('wrong contract, stale balance or allowance, premature wrap stop before sending',async()=>{
  await assert.rejects(inspect(setup(0n,0n,ZeroAddress),account),/Unexpected test token/)
  const state={balance:batch,allowance:0n}
- await assert.rejects(prepare(setup(batch,1n),account,'Approve',state),/changed/)
- await assert.rejects(prepare(setup(0n,0n),account,'Approve',state),/changed/)
- await assert.rejects(prepare(setup(batch,0n),account,'Wrap',state),/first/)
+ await assert.rejects(prepare(setup(batch,1n),account,'Approve',state,ready),/changed/)
+ await assert.rejects(prepare(setup(0n,0n),account,'Approve',state,ready),/changed/)
+ await assert.rejects(prepare(setup(batch,0n),account,'Wrap',state,ready),/first/)
+})
+
+test('a new pending action during setup stops the wallet request',async()=>{
+ const provider=setup(0n,0n)
+ let sent=false
+ provider.getSigner=async()=>({sendTransaction:async()=>{sent=true}})
+ await assert.rejects(prepare(provider,account,'Mint',{balance:0n,allowance:0n},async()=>{throw Error('pending')}),/pending/)
+ assert.equal(sent,false)
 })

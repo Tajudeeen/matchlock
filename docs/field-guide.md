@@ -39,3 +39,22 @@ A candidate for a research conversation is a past internet-freedom campaign oper
 Ask the operator to describe their last close, the people allowed to see amounts and who controls the reserve. Give them the [uncoached test](https://matchlock-esde.onrender.com/#trial). Record elapsed time, first hesitation, help requests, predicted payout and refund, and whether they finish both steps. Score correct unaided completion separately from a willingness to pilot. Ask for permission before quoting.
 
 Stop pursuing this segment if operators cannot pre-fund, require unrestricted public donors or multiple assets, or have a satisfactory private ledger and approval process. A concrete next step is a named sponsor willing to rehearse a capped round with test assets. No independent completion rate, customer, willingness to pay or time saving is established.
+
+## Independent feedback handoff
+
+Send the invitation alone so participants do not see the answer key.
+
+> Have you reconciled donations with a sponsor’s matching budget before? I’m testing a tool for that job and would value a critical review. Could you try this fictional campaign on your own and send me the feedback at the end? No account, money or wallet is needed. Please leave out names, financial records and wallet details. https://matchlock-esde.onrender.com/#trial
+
+Use one private record per participant. Do not publish their response without permission.
+
+| Record | Enter after the session |
+| --- | --- |
+| Experience | Role, last matching campaign and existing reconciliation method |
+| Observation | Device, time taken, first hesitation, help needed and whether both payments were completed |
+| Comprehension | Their predicted payout and refund before coaching |
+| Adoption | Current alternative, reason to switch or stay, willingness to pre-fund and specific pilot commitment if any |
+| Decision | Change to make, evidence for it and how to retest |
+| Permission | Private only, anonymised summary or approved quotation |
+
+A general usability tester can help identify confusion. Count organiser validation separately and record negative feedback even when the participant finishes successfully.

@@ -34,7 +34,7 @@ The [Funding the Commons retrospective](https://www.fundingthecommons.io/funding
 
 A spreadsheet, a public escrow model and Matchlock all got [six payout and refund pairs](docs/protocol.md) right. Both escrow designs handled repeat claims. In local mock-FHE tests, donors could read all ten of their own receipts across the cases. An unrelated wallet could read none.
 
-On BSC testnet, the [SDK denied a separate wallet](evidence/observer.log) access to one donor receipt. Addresses and timing remain public. Wrapping and single-donor totals can reveal amounts by inference. The [20 transaction links](https://matchlock-esde.onrender.com/#evidence) show activity, not plaintext amounts.
+On BSC testnet, the [SDK denied all nine requests](evidence/observer-matrix.log) from two disposable observers across two campaigns. These checks cover three gift receipts, two sponsor budgets and four remaining payment amounts. Addresses and timing remain public. Wrapping and single-donor totals can reveal amounts by inference. The [20 transaction links](https://matchlock-esde.onrender.com/#evidence) show activity, not plaintext amounts.
 
 [Architecture and risks](docs/architecture.md) · [Run locally](#local-setup) · [Test tokens](#get-test-tokens) · [Earlier test output](evidence/tests.log) · [Earlier accessibility checks](evidence/accessibility.log)
 
@@ -94,6 +94,8 @@ Run npm run check for read-only metadata and constructor simulation. BSC_RPC can
 [Preview a completed campaign without a wallet](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8). Check both addresses with the organiser. A sponsor deposit attempt can credit zero tokens. Calculated payouts can still be unclaimed. The preview uses PublicNode, which receives the public campaign query and network metadata. [Privacy](https://matchlock-esde.onrender.com/#privacy) · [Test terms](https://matchlock-esde.onrender.com/#terms)
 
 Open the full web app at `/#testnet` with an injected EVM wallet. Use separate disposable accounts on BSC testnet (chain 97). The offline walkthrough has no wallet access.
+
+Embedded pages offer a read-only preview. Choose **Open Matchlock in a new tab** to use your wallet. Verify the site address and campaign details before connecting.
 
 If the link fails validation, choose **Enter a different campaign link**. For a temporary network error, choose **Retry**. Wallet controls stay hidden until the preview succeeds. On the dashboard, you can connect separately to find campaigns saved on this device.
 
@@ -228,18 +230,23 @@ Run from the repository root after local setup. Only `scripts/observer.mjs` sign
     node scripts/stress.mjs --third
     node scripts/expiry.mjs
     node scripts/observer.mjs
+    node scripts/observer.mjs --third
     node tests/public-round.mjs
 
 The [20 vault receipts](evidence/gas.csv) cost 0.0012902109 tBNB in total. Setup and service costs are excluded. The last command loads the third vault at mobile width using a read-only provider. It checks the public preview before account access, then simulates the observer, sponsor, recipient and both donor addresses. It checks which controls appear without signing, decrypting or proving ownership of any wallet. Historical checks need an RPC with historical state.
 
 ## Evidence and limits
 
-Run `npm test` for the current 23 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clearing a draft, simulated wallet switching, explicit sponsor confirmation and recovery when a dashboard download fails. The older evidence files below record the earlier release.
+[30 December internal review](docs/release-review.md#current-release) · [Nine SDK denials](evidence/observer-matrix.log) · [Permission and settlement checks](evidence/pilot-review.log)
+
+If another tab has already recorded a pending transaction for your account, use **Refresh state** and **Check pending transaction** before signing another request. Use one tab at a time. A local reminder cannot coordinate separate devices or simultaneous wallet prompts.
+
+Run `npm test` for the current 26 Node tests and 20 Hardhat cases. The browser suite also covers draft recovery, clearing a draft, simulated wallet switching, explicit sponsor confirmation and recovery when a dashboard download fails. The older evidence files below record the earlier release.
 
 - evidence/tests.log records 19 local Hardhat mock-FHE cases and 17 Node tests covering ledger, wallet, roster, countdown, local storage and token setup. The 10,201 arithmetic pairs are plaintext examples, not encrypted network executions.
 - evidence/browser.log covers desktop and mobile-width Chromium runs including the offline file, input validation, both settlements, refresh, reset, new sample, verification and missing-wallet fallback for web builds. An injected test provider simulated zero gas and a declined mint after a partial balance. The synthetic provider also checks donor review, per-account pending records, local link removal and recovery after a missing receipt. It cannot establish real wallet behavior.
 - evidence/preflight.log records chain 97, block 150545690, decimals, symbol, simulated setOperator and 4666 bytes of vault runtime. A second read-only constructor checked min, addition, subtraction, permissions and a zero-value confidential transfer with its returned handle. A third simulated mint, approval and wrapping of 10 USDCMock and checked the handle and spent allowance. These eth_call checks verify host acceptance only. They do not exercise a user input proof, asynchronous coprocessor, nonzero transfer or decryption.
-- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. The tester reopened the third campaign on a phone with the recipient account and confirmed its settled status and expected private balance. See the [release review](docs/release-review.md). See the [single-receipt observer test](docs/protocol.md#separate-live-permission-check) for the scope of the live denial. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
+- A local mock-FHE test checks two gifts above the cap, a repeated payout, and access restrictions for receipts and entitlements. The tester reopened the third campaign on a phone with the recipient account and confirmed its settled status and expected private balance. See the [release review](docs/release-review.md). See the [observer test scope](docs/protocol.md#separate-live-permission-check) for the scope of the live denial. The browser build reports optional Node URL externalization in the SDK, library directives and large crypto chunks. Check browser WASM loading before signing.
 - No audit, mainnet support, externally verified identity, anti-collusion guarantee, emergency withdrawal, pause or upgrade. A zero reserve still permits gifts. Testnet only. Sponsored wallets can be related. Timing, account links, wrapping amounts, and a single donor's inferred amount can be visible. Individual amounts are intentionally visible in the simulation. Never enter sensitive data there.
 - No independent adoption claims. The fictional scenario uses a capped 1:1 match. The historical campaign used quadratic allocation.
 
