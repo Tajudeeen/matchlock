@@ -1,5 +1,7 @@
 import { ArrowUpRight, LockKeyhole, X } from "lucide-react";
 import { useLayoutEffect, useRef, useId, type ReactNode } from "react";
+export const completedCampaign =
+  "#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8";
 export const go = (path: string) => {
   location.hash = path;
 };

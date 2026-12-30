@@ -4,6 +4,19 @@
 
 Internal testnet review on 30 December 2026. The starting revision was [ac0b195](https://github.com/Tajudeeen/matchlock/commit/ac0b195e9d0122503ad3120fbfd9e64375adb2d2). Changes below affect the app, tests and documentation. No new contract was deployed.
 
+### Reader and organiser improvements
+
+- **First visit.** The homepage separates the fictional sample from a completed testnet campaign. The dashboard opens that same campaign without a wallet. Campaign setup focuses the invite, role, budget and timing limits before address entry.
+- **Evidence.** The homepage and proof page link to the [nine recorded denials](../evidence/observer-matrix.log). The proof page separates payment requests and deposit attempts from transfer amounts. Expand the three histories for 8, 5 and 7 transactions respectively.
+- **Privacy.** The walkthrough keeps feedback local until the participant deliberately copies it. A copied reply still needs to be sent privately by the participant.
+- **Scope.** These changes leave contract code, authorised destinations, wallet signing and settlement behaviour unchanged. The testnet preflight at block 151520134 used read-only calls.
+
+### Mobile checks
+
+At 320 CSS pixels, nine routes fit without horizontal scrolling and axe-core reported no automated violations in the sampled states. The initial evidence page dropped from 6,633 to 5,843 CSS pixels even with the new denial breakdown. Expanded records remain available. Manual screen-reader checks and a physical device retest are outstanding.
+
+In a Chromium preview at 360 pixels with simulated 150 ms latency and 200 KB/s download, the homepage and font check took about 4.3 seconds in one run. Visiting the sample, proof and dashboard did not request the encryption worker, privacy module or WebAssembly resources. This local check excludes wallet signing and first-time encryption. It is not a field performance benchmark.
+
 ### Findings and fixes
 
 - **Embedded workspace.** The observed site response included HSTS and nosniff but no frame restriction. Embedded testnet views now show a read-only preview and a standalone link. They never mount the wallet workspace. This is an application safeguard. Configure a response-level frame policy at the host before production.

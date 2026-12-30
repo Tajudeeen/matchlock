@@ -11,7 +11,7 @@ import {
   ZeroHash,
   type ContractTransactionResponse,
 } from "ethers";
-import { Note, LinkOut, Dialog } from "./common";
+import { Note, LinkOut, Dialog, completedCampaign } from "./common";
 import { checkDeployment, confirmsRecipient } from "./deployment";
 import vault from "./vault.json";
 import { parse, fmt } from "./domain";
@@ -177,8 +177,8 @@ function WalletWorkspace({ address: hash }: { address?: string }) {
     chooseStart(create);
     requestAnimationFrame(() =>
       document
-        .querySelector<HTMLInputElement>(
-          create ? ".campaignDraft input" : ".openCampaign input",
+        .querySelector<HTMLElement>(
+          create ? ".campaignScope" : ".openCampaign input",
         )
         ?.focus(),
     );
@@ -846,9 +846,12 @@ function WalletWorkspace({ address: hash }: { address?: string }) {
               : verified
                 ? "Check both addresses before connecting your wallet to see your role and receipts."
                 : "We check the campaign link before asking you to connect a wallet."
-            : "Open a shared link or set up your own matching campaign. You can start without a wallet."}
+            : "One sponsor, one recipient and 1–50 invited donors. Explore a completed campaign without a wallet."}
         </p>
-        <a href="#round">Try without a wallet →</a>
+        <div className="actions dashLinks">
+          {!hash && <a href={completedCampaign}>View campaign →</a>}
+          <a href="#round">Try the sample →</a>
+        </div>
       </div>
       {!hash && (
         <div
@@ -925,9 +928,6 @@ function WalletWorkspace({ address: hash }: { address?: string }) {
               </small>
               <button className="ghost">Open campaign →</button>
             </form>
-            <a href="#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8">
-              Preview a completed campaign →
-            </a>
           </section>
         )}
         {canConnect && (
@@ -1465,11 +1465,19 @@ function WalletWorkspace({ address: hash }: { address?: string }) {
                   </button>
                 </div>
               )}
-              <p>
-                Your wallet is the sponsor. Choose one recipient and 1–50
-                donors. Use a different wallet for each role. Addresses and
-                deadlines become public and cannot be edited.
-              </p>
+              <div className="campaignScope" tabIndex={-1}>
+                <h3>Before you start</h3>
+                <p>
+                  As sponsor, you match gifts one for one up to your funded
+                  budget. Choose one recipient and 1–50 donors. Only invited
+                  wallets can give. Use a separate wallet for each role.
+                </p>
+                <p>
+                  Addresses and deadlines become public and cannot be edited.
+                  Use cUSDCMock (private test tokens) and tBNB for fees. No real
+                  money.
+                </p>
+              </div>
               <form
                 onChange={() => setDraftError("")}
                 onSubmit={(e) => {

@@ -40,7 +40,7 @@ import {
   type Action,
 } from "./domain";
 import { Landscape } from "./Landscape";
-import { Dialog, Note, LinkOut } from "./common";
+import { Dialog, Note, LinkOut, completedCampaign } from "./common";
 const Lab =
   import.meta.env.MODE === "offline"
     ? (_: { address?: string }) => (
@@ -190,7 +190,7 @@ function App() {
           <div className="actions">
             {!route.startsWith("testnet") && (
               <a className="btn small" href="#testnet">
-                Launch app <ArrowUpRight size={15} />
+                Dashboard <ArrowUpRight size={15} />
               </a>
             )}
             <button
@@ -454,7 +454,7 @@ function Home() {
         <Landscape />
         <div className="copy">
           <div className="eyebrow">
-            <LockKeyhole size={15} /> Donation matching
+            <LockKeyhole size={15} /> Invite-only donations
           </div>
           <h1>
             Give privately.
@@ -462,21 +462,29 @@ function Home() {
             <em>Get matched.</em>
           </h1>
           <p>
-            Run a matching campaign without publishing how much each donor
-            gives. Matchlock calculates the recipient’s payout and the sponsor’s
-            refund. Wallet addresses stay public.
+            Match gifts one for one up to your budget. Zama calculates the
+            payout and your refund while gift amounts stay encrypted.
           </p>
           <div className="actions">
             <a href="#round" className="btn">
               Try sample <ArrowRight size={18} />
             </a>
-            <a className="btn ghost" href="#testnet">
-              Open dashboard
+            <a
+              className="btn ghost"
+              href={
+                import.meta.env.MODE === "offline"
+                  ? "#evidence"
+                  : completedCampaign
+              }
+            >
+              {import.meta.env.MODE === "offline"
+                ? "View results"
+                : "View campaign"}
             </a>
           </div>
           <small>
-            Try the sample with fictional funds. Preview a test campaign without
-            a wallet.
+            No wallet needed. The sample uses fictional funds. Wallet addresses
+            are public on BNB Smart Chain testnet.
           </small>
         </div>
       </section>
@@ -490,6 +498,7 @@ function Home() {
           Try the organiser walkthrough <ArrowRight size={16} />
         </a>
       </div>
+      <PrivacyResults />
       <details className="compare">
         <summary>Compare public and confidential gifts</summary>
         <Visibility />
@@ -507,7 +516,7 @@ function Home() {
               [
                 Wallet,
                 "Set a matching budget",
-                "The sponsor chooses who can donate, who receives the money and when donations close. They deposit the matching funds before gifts open.",
+                "One sponsor invites 1–50 donor wallets, picks one recipient and sets the dates. The sponsor funds the match before giving starts.",
               ],
               [
                 HandHeart,
@@ -705,8 +714,9 @@ function Feedback() {
         />
       </label>
       <small>
-        Notes stay on this page until you leave. Copy them to reply privately to
-        whoever sent the test, or paste them into a public GitHub issue.
+        Nothing is sent automatically. Copy your notes, then paste them into a
+        private reply to the person who invited you. Leaving this page clears
+        your notes.
       </small>
       <div className="actions">
         <button
@@ -714,7 +724,9 @@ function Feedback() {
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(note.trim());
-              setStatus("Copied. Send your reply when ready.");
+              setStatus(
+                "Copied. Paste into your private reply and send it there.",
+              );
             } catch {
               setStatus("Select your notes and copy them manually.");
             }
@@ -740,7 +752,7 @@ function Feedback() {
           Copy walkthrough link
         </button>
         <LinkOut href="https://github.com/Tajudeeen/matchlock/issues/new?title=Organiser%20walkthrough">
-          Share on GitHub (public)
+          Open a public GitHub issue
         </LinkOut>
       </div>
       <p role="status">{status}</p>
@@ -1052,6 +1064,7 @@ function Workspace({
         <Feedback />
       ) : settled ? (
         <div className="trialStep">
+          <strong>Sample complete. No tokens moved.</strong>
           <a href="#evidence">Inspect the testnet transactions →</a>
           <a href="#trial">Test a campaign above its cap →</a>
         </div>
@@ -1162,21 +1175,58 @@ function Verify({ r }: { r: Round }) {
             pending.
           </p>
           <a href="#testnet">
-            Open test dashboard <ArrowUpRight size={16} />
+            Dashboard <ArrowUpRight size={16} />
           </a>
         </div>
       </div>
     </>
   );
 }
+function PrivacyResults({ detailed = false }: { detailed?: boolean }) {
+  return (
+    <section className="proofStrip" aria-label="Recorded privacy checks">
+      <div className="proofCount">
+        <ShieldCheck aria-hidden="true" size={26} />
+        9/9
+      </div>
+      <div>
+        <div className="eyebrow">BSC testnet · 30 Dec 2026</div>
+        <h2>Nine unauthorised requests blocked</h2>
+        <p>
+          Unrelated wallets tried to read encrypted amounts in two campaigns. No
+          amounts were returned.
+        </p>
+        {detailed && (
+          <>
+            <ul>
+              <li>Donor receipts · 3 denied</li>
+              <li>Sponsor budgets · 2 denied</li>
+              <li>Remaining recipient payments · 2 denied</li>
+              <li>Remaining sponsor refunds · 2 denied</li>
+            </ul>
+            <p>
+              These checks cover direct access. Wallet addresses, timing and
+              token conversions are public. In small groups, totals can reveal a
+              gift.
+            </p>
+          </>
+        )}
+        <LinkOut href="https://github.com/Tajudeeen/matchlock/blob/main/evidence/observer-matrix.log">
+          Read the nine test results
+        </LinkOut>
+      </div>
+    </section>
+  );
+}
 function Evidence() {
   return (
     <div className="slim">
       <Intro
-        tag="BSC testnet · 26 December 2026"
+        tag="BNB Smart Chain · Test network"
         title="Three matching rounds"
-        body="Open any of the 20 public records below without a wallet. They show which actions succeeded. The tester checked amounts privately."
+        body="20 public transactions show which requests succeeded. They cannot prove how much moved. The tester checked amounts privately."
       />
+      <PrivacyResults detailed />
       <Guide testnet />
       <article className="card">
         <div className="eyebrow">Round 1 · Money left over</div>
@@ -1190,56 +1240,59 @@ function Evidence() {
         <LinkOut href="https://testnet.bscscan.com/address/0x853cf8fd9f1415e8cb46a086c42e11cf9475b1a1">
           See the campaign on BscScan
         </LinkOut>
-        <ol className="timeline">
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195">
-              Campaign created
-            </LinkOut>{" "}
-            <small>Block 150751283</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0xc8f93465e88eaef2583fa7cad1e9ca6eb353fefc103d8a2ebad8f115c09a75cd">
-              Sponsor deposit
-            </LinkOut>{" "}
-            <small>Block 150752023</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0xe4cd3afca4da931da3b1d391811b318d05b77b9fd75ee613bf22d98e1a76aa8f">
-              Donor deposit
-            </LinkOut>{" "}
-            <small>Block 150756211</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79">
-              Payments calculated
-            </LinkOut>{" "}
-            <small>Block 150758008</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed">
-              Recipient payment request
-            </LinkOut>{" "}
-            <small>Block 150758831</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02">
-              Sponsor refund request
-            </LinkOut>{" "}
-            <small>Block 150759398</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b">
-              Recipient retry 1
-            </LinkOut>{" "}
-            <small>Block 150759779</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7">
-              Recipient retry 2
-            </LinkOut>{" "}
-            <small>Block 150760266</small>
-          </li>
-        </ol>
+        <details className="history">
+          <summary>View 8 transactions on BscScan</summary>
+          <ol className="timeline">
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x555e7b5be116089159004476cbd5873b01dfeabd6217242e0e78eed94fbf7195">
+                Campaign created
+              </LinkOut>{" "}
+              <small>Block 150751283</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0xc8f93465e88eaef2583fa7cad1e9ca6eb353fefc103d8a2ebad8f115c09a75cd">
+                Sponsor deposit attempt
+              </LinkOut>{" "}
+              <small>Block 150752023</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0xe4cd3afca4da931da3b1d391811b318d05b77b9fd75ee613bf22d98e1a76aa8f">
+                Donor deposit attempt
+              </LinkOut>{" "}
+              <small>Block 150756211</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0xcc8eace4a60af22f7a01a23ea6aa6120fbdfcb4f5972f1f822b466a28fd4aa79">
+                Payments calculated
+              </LinkOut>{" "}
+              <small>Block 150758008</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0xa47af79d388a83c44b3739da5e188862410fb66df6c3bc6d30c0556ded3fbaed">
+                Recipient payment request
+              </LinkOut>{" "}
+              <small>Block 150758831</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x0a6ed4d6f365679e538a42d2951de202782d0457053522ae4acd54357217eb02">
+                Sponsor refund request
+              </LinkOut>{" "}
+              <small>Block 150759398</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x395b54e0d6a9b443877898b4b04558aba5974b17b44f6b828efd1da2461de17b">
+                Recipient retry 1
+              </LinkOut>{" "}
+              <small>Block 150759779</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x864d39ff5cc7eda820190da858578fc0678461baaad97a8d7aa40a8676b8fee7">
+                Recipient retry 2
+              </LinkOut>{" "}
+              <small>Block 150760266</small>
+            </li>
+          </ol>
+        </details>
         <h3>Did repeat claims pay twice?</h3>
         <p>
           The tester confirmed the expected sponsor and recipient balances after
@@ -1266,38 +1319,41 @@ function Evidence() {
         <LinkOut href="https://testnet.bscscan.com/address/0x90d801c49d1d042c135a4e72d788ad4334f438ad">
           See the second campaign on BscScan
         </LinkOut>
-        <ol className="timeline">
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x297db70a45b6db2e3258ad1373f5493bcd8afdacafb1bccde1bbd547af3f85d1">
-              Campaign created
-            </LinkOut>
-            <small>Block 150767168</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0xccfe12aa611c93b1fc17fce4373c223151e0f607d897b5d16d57a26c707a52b1">
-              Sponsor deposit
-            </LinkOut>
-            <small>Block 150767913</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x50901d717eb22a0e3d8c9aa0f1c7152b094fad47e1298f4920e6365d15c28faf">
-              Donor deposit
-            </LinkOut>
-            <small>Block 150770850</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x01d5da331f8e3c362ef90672ffdd476efef39bcda416559716472370479a1c88">
-              Payments calculated
-            </LinkOut>
-            <small>Block 150772092</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x8e97348854dc275a025b395c168f12acb4f99b2ddf7a3dd74995f5fc2e746389">
-              Recipient payment request
-            </LinkOut>
-            <small>Block 150772773</small>
-          </li>
-        </ol>
+        <details className="history">
+          <summary>View 5 transactions on BscScan</summary>
+          <ol className="timeline">
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x297db70a45b6db2e3258ad1373f5493bcd8afdacafb1bccde1bbd547af3f85d1">
+                Campaign created
+              </LinkOut>
+              <small>Block 150767168</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0xccfe12aa611c93b1fc17fce4373c223151e0f607d897b5d16d57a26c707a52b1">
+                Sponsor deposit attempt
+              </LinkOut>
+              <small>Block 150767913</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x50901d717eb22a0e3d8c9aa0f1c7152b094fad47e1298f4920e6365d15c28faf">
+                Donor deposit attempt
+              </LinkOut>
+              <small>Block 150770850</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x01d5da331f8e3c362ef90672ffdd476efef39bcda416559716472370479a1c88">
+                Payments calculated
+              </LinkOut>
+              <small>Block 150772092</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x8e97348854dc275a025b395c168f12acb4f99b2ddf7a3dd74995f5fc2e746389">
+                Recipient payment request
+              </LinkOut>
+              <small>Block 150772773</small>
+            </li>
+          </ol>
+        </details>
       </article>
       <article className="card">
         <div className="eyebrow">Round 3 · Two donors</div>
@@ -1309,59 +1365,59 @@ function Evidence() {
           both claims. Public records show which transactions succeeded. Amounts
           were checked privately.
         </p>
-        <a
-          className="previewLink"
-          href="#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8"
-        >
+        <a className="previewLink" href={completedCampaign}>
           Preview campaign without a wallet →
         </a>
         <LinkOut href="https://testnet.bscscan.com/address/0xdbcdc58c221bf40e343690d406ee040fdb1e7787">
           See the third campaign on BscScan
         </LinkOut>
-        <ol className="timeline">
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8">
-              Campaign created
-            </LinkOut>
-            <small>Block 150801823</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x461c7afc6e8c89ca85d2005071148e5150be627abfda78f8eb8ecc47bd8a9618">
-              Sponsor deposit
-            </LinkOut>
-            <small>Block 150802403</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x66da5f6da55052462772ebf1677c6ff9a601d3ad54f248852a620eaafcb11ea7">
-              First donor deposit
-            </LinkOut>
-            <small>Block 150803611</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0xd6a5c8dc540f7c7f447b92683b1ead8255f8c443c9cfec40e52cd594191b16af">
-              Second donor deposit
-            </LinkOut>
-            <small>Block 150804366</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x838e985cfd55f4ad84f6e994e0b5dbe1d60449dc991eed1c369ac186db012dbc">
-              Payments calculated
-            </LinkOut>
-            <small>Block 150804957</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0x50f974d061bf786024e637b69c4c6b59329c09d327c2c709549df3f3fd78f9ee">
-              Recipient payment request
-            </LinkOut>
-            <small>Block 150805485</small>
-          </li>
-          <li>
-            <LinkOut href="https://testnet.bscscan.com/tx/0xbf7e5b671fcc07c1c1f530dd610e2396d48a25f7b53111c96d0b3126d17948ed">
-              Sponsor refund
-            </LinkOut>
-            <small>Block 150806098</small>
-          </li>
-        </ol>
+        <details className="history">
+          <summary>View 7 transactions on BscScan</summary>
+          <ol className="timeline">
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8">
+                Campaign created
+              </LinkOut>
+              <small>Block 150801823</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x461c7afc6e8c89ca85d2005071148e5150be627abfda78f8eb8ecc47bd8a9618">
+                Sponsor deposit attempt
+              </LinkOut>
+              <small>Block 150802403</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x66da5f6da55052462772ebf1677c6ff9a601d3ad54f248852a620eaafcb11ea7">
+                First donor deposit attempt
+              </LinkOut>
+              <small>Block 150803611</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0xd6a5c8dc540f7c7f447b92683b1ead8255f8c443c9cfec40e52cd594191b16af">
+                Second donor deposit attempt
+              </LinkOut>
+              <small>Block 150804366</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x838e985cfd55f4ad84f6e994e0b5dbe1d60449dc991eed1c369ac186db012dbc">
+                Payments calculated
+              </LinkOut>
+              <small>Block 150804957</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0x50f974d061bf786024e637b69c4c6b59329c09d327c2c709549df3f3fd78f9ee">
+                Recipient payment request
+              </LinkOut>
+              <small>Block 150805485</small>
+            </li>
+            <li>
+              <LinkOut href="https://testnet.bscscan.com/tx/0xbf7e5b671fcc07c1c1f530dd610e2396d48a25f7b53111c96d0b3126d17948ed">
+                Sponsor refund request
+              </LinkOut>
+              <small>Block 150806098</small>
+            </li>
+          </ol>
+        </details>
       </article>
       <Visibility />
       <h2>Why matching is hard</h2>

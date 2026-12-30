@@ -1482,3 +1482,121 @@ dialog:has(#confirm-recipient) {
     order: -1;
   }
 }
+
+.bar .small {
+  white-space: nowrap;
+}
+.copy small {
+  max-width: 420px;
+  color: #39574b;
+}
+.copy .actions {
+  flex-wrap: wrap;
+}
+.dashLinks {
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.dashLinks a {
+  min-height: 40px;
+}
+.proofStrip {
+  margin: 22px 0;
+  display: flex;
+  gap: 16px 26px;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid #c6dfd0;
+  border-radius: 20px;
+  background: #eff7ee;
+  align-items: flex-start;
+}
+.proofStrip h2 {
+  margin: 6px 0;
+  font-size: clamp(22px, 2.2vw, 28px);
+}
+.proofStrip p {
+  margin: 6px 0 10px;
+}
+.proofStrip ul {
+  padding-left: 20px;
+}
+.proofStrip a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.proofCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  color: #cefa97;
+  background: #073c33;
+  border-radius: 14px;
+  font:
+    750 24px/1.2 "Manrope Variable",
+    sans-serif;
+}
+.history {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.history summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 14px 0 6px;
+  color: var(--green);
+}
+.campaignScope {
+  scroll-margin-top: 90px;
+  padding: 14px;
+  background: #eff7ee;
+  border-radius: 16px;
+  margin-top: 16px;
+}
+.campaignScope h3 {
+  margin: 0;
+  font-size: 19px;
+}
+.campaignScope p {
+  font-size: 15px;
+  margin: 6px 0 0;
+}
+@media (min-width: 681px) {
+  .copy small,
+  .copy .actions {
+    max-width: 46%;
+  }
+  .copy .actions .btn {
+    flex: 0 1 auto;
+  }
+  .dashLinks {
+    max-width: 64%;
+  }
+}
+@media (max-width: 680px) {
+  .proofStrip {
+    flex-direction: column;
+  }
+  .proofCount {
+    font-size: 19px;
+    padding: 6px 12px;
+  }
+  .hero .land,
+  .hero:after {
+    height: clamp(130px, 40vw, 235px);
+  }
+  .hero .copy {
+    padding: 22px 6% clamp(122px, 37vw, 218px);
+  }
+  .bar .small {
+    min-height: 44px;
+  }
+}
+@media (max-width: 370px) {
+  .bar .small svg {
+    display: none;
+  }
+  .copy .actions .btn {
+    padding-inline: 7px;
+  }
+}

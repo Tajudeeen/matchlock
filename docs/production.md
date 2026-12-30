@@ -63,9 +63,15 @@ Run `node scripts/gas.mjs` after installing the app dependencies. Compare output
 
 This is the cost of the listed vault transactions only. It excludes minting, wrapping, approvals, failed attempts, hosting, RPC and protocol service charges. No mainnet or fiat cost is inferred. Before pricing a pilot, record these separately and budget for retries, support and independent review.
 
+## Hosting and dependency checks
+
+The testnet workspace switches to a read-only preview when embedded. Before production, restrict embedding at the host too. Apply a Content-Security-Policy response header with `frame-ancestors 'self'` on all HTML responses and verify the served header and a cross-origin frame refusal. Test a direct campaign link again. The application alone cannot set this response header.
+
+Run `npm audit` and `npm --prefix chain audit` separately. Recheck the Hardhat plugin's peer range before accepting a major toolchain update. After any compiler or Hardhat change compare the compiled vault artifact with the deployed version and rerun the contract and browser suites.
+
 ## Release and rollback checks
 
-The [29 December review](release-review.md#current-release) covers the deployed testnet interface. The vault and its fixed payment destinations did not change. The following checks apply to future frontend releases too.
+The [latest internal review](release-review.md#current-release) covers the deployed testnet interface. The vault and its fixed payment destinations did not change. The following checks apply to future frontend releases too.
 
 | Scenario | Required behaviour | If the check fails |
 | --- | --- | --- |

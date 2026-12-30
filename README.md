@@ -1,8 +1,12 @@
 # Matchlock
 
-Matchlock helps a sponsor match donations without publishing each donor’s gift amount. The sponsor sets a budget. Donors give to one recipient. The recipient gets the gifts plus the match, and the sponsor gets back any unused budget.
+A sponsor can match donations without publishing individual gifts. On BNB Smart Chain testnet, Matchlock uses Zama FHE to calculate a one-for-one match, recipient payout and unused sponsor refund while amounts stay encrypted.
 
-[**Try the sample**](https://matchlock-esde.onrender.com/#round) · [**Preview a real testnet campaign**](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) · [**Open dashboard**](https://matchlock-esde.onrender.com/#testnet)
+**Who it fits** · One sponsor, one recipient and 1–50 invited donor wallets. The sponsor funds the budget before donations open. Addresses and deadlines are fixed at creation. Public sign-ups, multiple recipients and quadratic matching are outside this version.
+
+[**Try the sample**](https://matchlock-esde.onrender.com/#round) · [**Preview a real testnet campaign**](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) · [**Dashboard**](https://matchlock-esde.onrender.com/#testnet)
+
+**Recorded checks · 30 December 2026** · [9 of 9 unauthorised viewing requests denied across two campaigns](evidence/observer-matrix.log) · [13 encrypted references checked across three campaigns](evidence/pilot-review.log) · [20 public transaction records](https://matchlock-esde.onrender.com/#evidence). These tests cover direct access. They cannot rule out inference from public information.
 
 **BNB Privacy Hackathon · Zama track · Test tokens only.** Built with Solidity, Zama FHE, React and TypeScript. The sample uses fictional numbers. The public preview checks campaign details without connecting a wallet. Neither a deposit attempt nor a payment request proves a positive transfer. Addresses, timing and token conversions are public. Small campaigns can reveal individual amounts by inference.
 
@@ -14,7 +18,7 @@ Matchlock helps a sponsor match donations without publishing each donor’s gift
 2. Enter **150**, choose **Review gift**, then **Confirm gift**.
 3. Choose **Close sample round** and **Close and calculate**. Pay the library **700** and return **150** to the sponsor. Refresh to see both payments marked settled.
 
-The sample runs locally with fictional, visible amounts. The live app uses Zama on BSC testnet with test tokens and a browser wallet. Never use real funds.
+The sample runs locally with fictional, visible amounts. The separate [organiser walkthrough](https://matchlock-esde.onrender.com/#trial) uses a suggested gift that takes donations above the cap and resets on exit. Copy feedback and paste it into a private reply before leaving. The live app uses Zama on BSC testnet with test tokens and a browser wallet. Never use real funds.
 
 ![Matchlock home page and matching calculator showing 350 in gifts, a 350 match, a 700 payout and a 150 refund](evidence/overview.webp)
 
@@ -24,7 +28,7 @@ The sample runs locally with fictional, visible amounts. The live app uses Zama 
 
 - **Sponsor** — Select **Start a campaign**. Enter the recipient and invited donor addresses. Connect a separate test wallet to review the campaign and fund it before donations open.
 - **Donor or recipient** — Select **Open a campaign** and paste the sponsor’s link. Check the addresses before connecting. Gifts are final and the match can be zero.
-- **Reviewer** — [Inspect three completed rounds](https://matchlock-esde.onrender.com/#evidence) or [try the organiser walkthrough](https://matchlock-esde.onrender.com/#trial).
+- **Reviewer** — Choose **View campaign** on the homepage or dashboard. No wallet is needed. [Inspect three completed rounds](https://matchlock-esde.onrender.com/#evidence) or [try the organiser walkthrough](https://matchlock-esde.onrender.com/#trial).
 
 [Problem and alternatives](docs/field-guide.md) · [Settlement diagrams and production limits](docs/production.md) · [Internal review](docs/release-review.md)
 

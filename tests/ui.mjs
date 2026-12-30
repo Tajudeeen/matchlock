@@ -41,6 +41,16 @@ try {
     }
     await page.waitForTimeout(950);
     await fits();
+    assert.equal(
+      await page.locator('.proofStrip a[href$="observer-matrix.log"]').count(),
+      1,
+    );
+    if (!url.startsWith("file:")) {
+      assert.match(
+        await page.locator(".hero .ghost").getAttribute("href"),
+        /^#testnet\/0x[a-f0-9]{64}$/,
+      );
+    }
     await page.screenshot({
       path: "evidence/home" + width + ".png",
       fullPage: true,
@@ -72,6 +82,15 @@ try {
     ]);
     await page.evaluate(() => (location.hash = "evidence"));
     await see("Three matching rounds");
+    await see("Donor receipts · 3 denied");
+    assert.equal(await page.locator(".history[open]").count(), 0);
+    for (const [index, count] of [8, 5, 7].entries()) {
+      const history = page.locator(".history").nth(index);
+      await history.locator("summary").click();
+      assert.equal(await history.locator("a:visible").count(), count);
+      await fits();
+      await history.locator("summary").click();
+    }
     const links = await page
       .locator(".timeline a")
       .evaluateAll((nodes) => nodes.map((n) => n.href));
@@ -188,12 +207,19 @@ try {
     if (url.startsWith("file:")) await see("Offline walkthrough");
     else {
       await see("Campaign dashboard");
+      await page.getByRole("link", { name: /View campaign/ }).waitFor();
       await fits();
       assert.equal(await page.locator(".campaignDraft").count(), 0);
       await page.getByRole("button", { name: "Start a campaign" }).click();
+      await see("Only invited wallets can give");
+      await page.waitForSelector(".campaignScope:focus");
       assert.equal(await page.locator(".openCampaign").count(), 0);
       assert.ok(await page.getByLabel("Recipient address").isEditable());
-      assert.ok(await page.getByText("Review campaign").isDisabled());
+      assert.ok(
+        await page
+          .getByRole("button", { name: "Review campaign", exact: true })
+          .isDisabled(),
+      );
       await click("How it works · Wallets, tokens and payments");
       await see("Gas is the fee");
       await fits();
@@ -246,6 +272,7 @@ try {
       assert.equal(await page.getByText("Launch app").count(), 0);
       await click("All campaigns");
       await see("Campaign dashboard");
+      await page.getByRole("link", { name: /View campaign/ }).waitFor();
       await click("Connect wallet");
       await see("Open this page in your wallet’s browser");
     }

@@ -79,11 +79,11 @@ export function Visibility() {
           clues. This does not hide identities.
         </p>
         <a
-          href="https://github.com/Tajudeeen/matchlock/blob/main/evidence/observer.log"
+          href="https://github.com/Tajudeeen/matchlock/blob/main/evidence/observer-matrix.log"
           target="_blank"
           rel="noreferrer"
         >
-          Read the testnet denial for one unauthorised wallet ↗
+          Read all nine testnet permission denials ↗
         </a>
       </details>
     </section>
