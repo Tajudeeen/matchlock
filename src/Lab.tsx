@@ -14,7 +14,7 @@ import {
 import { Note, LinkOut, Dialog, completedCampaign } from "./common";
 import { checkDeployment, confirmsRecipient } from "./deployment";
 import vault from "./vault.json";
-import { parse, fmt } from "./domain";
+import { parse, fmt, inferenceRisk } from "./domain";
 import { Landscape } from "./Landscape";
 import TestTokens from "./TestTokens";
 import { wrapper as token, faucet } from "./tokenSetup";
@@ -1475,7 +1475,8 @@ function WalletWorkspace({ address: hash }: { address?: string }) {
                 <p>
                   Addresses and deadlines become public and cannot be edited.
                   Use cUSDCMock (private test tokens) and tBNB for fees. No real
-                  money.
+                  money. Only funds credited to this vault count toward the
+                  match; off-platform pledges are not verified or matched.
                 </p>
               </div>
               <form
@@ -1517,6 +1518,13 @@ function WalletWorkspace({ address: hash }: { address?: string }) {
                     value={list}
                     onChange={(e) => draft.change("list", e.target.value)}
                   />
+                  <small role="status">
+                    {(() => {
+                      const count = list.split(/\s+/).filter(Boolean).length;
+                      const risk = inferenceRisk(count);
+                      return `${risk.label}: ${risk.message}`;
+                    })()}
+                  </small>
                 </label>
                 <label>
                   Funding window · minutes
