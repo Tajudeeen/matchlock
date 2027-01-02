@@ -249,18 +249,20 @@ try {
       await deployment.fill("bad link");
       await click("Open campaign →");
       assert.ok(await deployment.evaluate((el) => !el.validity.valid));
-      await page.route("https://bsc-testnet-rpc.publicnode.com/**", (route) =>
-        route.fulfill({
-          contentType: "application/json",
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id: route.request().postDataJSON().id,
-            result:
-              route.request().postDataJSON().method === "eth_chainId"
-                ? "0x61"
-                : null,
+      await page.route(
+        /^https:\/\/(bsc-testnet-rpc\.publicnode\.com|data-seed-prebsc-1-s1\.bnbchain\.org:8545)\//,
+        (route) =>
+          route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: route.request().postDataJSON().id,
+              result:
+                route.request().postDataJSON().method === "eth_chainId"
+                  ? "0x61"
+                  : null,
+            }),
           }),
-        }),
       );
       const id = "0x" + "a".repeat(64);
       await deployment.fill(page.url() + "/" + id);
@@ -315,8 +317,9 @@ try {
   await recovery.goto(base + id + "/extra");
   await recovery.getByText(/Invalid campaign link/).waitFor();
   assert.equal(await recovery.locator(".walletPanel").count(), 0);
-  await recovery.route("https://bsc-testnet-rpc.publicnode.com/**", (route) =>
-    route.fulfill({ status: 503, body: "unavailable" }),
+  await recovery.route(
+    /^https:\/\/(bsc-testnet-rpc\.publicnode\.com|data-seed-prebsc-1-s1\.bnbchain\.org:8545)\//,
+    (route) => route.fulfill({ status: 503, body: "unavailable" }),
   );
   await recovery.goto(base + id);
   await recovery.getByText(/test network did not return/).waitFor();

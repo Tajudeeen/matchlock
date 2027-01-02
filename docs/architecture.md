@@ -22,7 +22,7 @@ flowchart TD
 
 ## Opening a campaign
 
-The [public preview](../src/PublicCampaign.tsx) uses the deployment transaction hash from the URL. It checks chain 97, contract creation, the receipt, the derived address, the bytecode prefix and the expected token. It reads the sponsor, recipient, dates, calculation status and sponsor attempt count at a common block. PublicNode sees network metadata and the public queries. A deposit attempt can credit zero.
+The [public preview](../src/PublicCampaign.tsx) uses the deployment transaction hash from the URL. It checks chain 97, contract creation, the receipt, the derived address, the bytecode prefix and the expected token. It reads the sponsor, recipient, dates, calculation status and sponsor attempt count at a common block. If PublicNode is unavailable or lacks a deployment record, the preview starts over on BNB Chain’s testnet RPC. A failed campaign verification stops the preview. Each service contacted sees network metadata and the public queries. A deposit attempt can credit zero.
 
 A malformed link or failed preview keeps wallet controls off the campaign page. After connection, the app repeats the deployment checks through the wallet. The browser derives the role from the connected address, fixed sponsor and recipient addresses and donor eligibility. A saved local name grants no access.
 

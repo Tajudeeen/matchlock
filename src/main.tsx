@@ -342,11 +342,11 @@ function AboutUsage({ privacy }: { privacy: boolean }) {
             </p>
             <h2>On the network</h2>
             <p>
-              Opening a campaign link requests public records from PublicNode,
-              even without a wallet. The service can see your network address
-              and which campaign you request. The site host, wallet provider and
-              Zama privacy services may process connection or request details
-              when you use them.
+              Opening a campaign link requests public records from PublicNode
+              and, if needed, BNB Chain, even without a wallet. Each service
+              contacted can see your network address and which campaign you
+              request. The site host, wallet provider and Zama privacy services
+              may process connection or request details when you use them.
             </p>
             <p>
               Wallet addresses, the donor list, transaction timing and public

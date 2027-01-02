@@ -61,7 +61,29 @@ export async function checkedCampaign(
   return { round, receipt };
 }
 
+const primaryRpc = "https://bsc-testnet-rpc.publicnode.com";
+const fallbackRpc = "https://data-seed-prebsc-1-s1.bnbchain.org:8545/";
+
 async function loadPublic(hash: string, signal: AbortSignal) {
+  // Reserve part of the 25s preview deadline for a second independent read.
+  const primary = new AbortController();
+  const timer = setTimeout(() => primary.abort(), 9000);
+  const cancel = () => primary.abort();
+  signal.addEventListener("abort", cancel);
+  try {
+    return await readPublic(primaryRpc, hash, primary.signal);
+  } catch (error) {
+    if (signal.aborted || error instanceof InvalidCampaign) throw error;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
+    primary.abort();
+  }
+  // Never combine deployment or block data from different providers.
+  return readPublic(fallbackRpc, hash, signal);
+}
+
+async function readPublic(url: string, hash: string, signal: AbortSignal) {
   let id = 0;
   const provider = new BrowserProvider({
     async request({ method, params }) {
@@ -75,7 +97,7 @@ async function loadPublic(hash: string, signal: AbortSignal) {
         ].includes(method)
       )
         throw Error("Unsupported preview request");
-      const response = await fetch("https://bsc-testnet-rpc.publicnode.com", {
+      const response = await fetch(url, {
         method: "POST",
         signal,
         credentials: "omit",
@@ -91,6 +113,14 @@ async function loadPublic(hash: string, signal: AbortSignal) {
       if (!response.ok) throw Error("Network unavailable");
       const data = await response.json();
       if (data.error) throw Error("Network read failed");
+      // Some nodes return HTTP 200 with a null result for older deployments.
+      if (
+        url === primaryRpc &&
+        data.result == null &&
+        (method === "eth_getTransactionByHash" ||
+          method === "eth_getTransactionReceipt")
+      )
+        throw Error("Missing deployment record");
       return data.result;
     },
   });

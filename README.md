@@ -95,7 +95,7 @@ Run npm run check for read-only metadata and constructor simulation. BSC_RPC can
 
 ### Check a shared link
 
-[Preview a completed campaign without a wallet](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8). Check both addresses with the organiser. A sponsor deposit attempt can credit zero tokens. Calculated payouts can still be unclaimed. The preview uses PublicNode, which receives the public campaign query and network metadata. [Privacy](https://matchlock-esde.onrender.com/#privacy) · [Test terms](https://matchlock-esde.onrender.com/#terms)
+[Preview a completed campaign without a wallet](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8). Check both addresses with the organiser. A sponsor deposit attempt can credit zero tokens. Calculated payouts can still be unclaimed. The preview queries PublicNode first and retries through BNB Chain if records are unavailable. Each service contacted receives the public query and network metadata. [Privacy](https://matchlock-esde.onrender.com/#privacy) · [Test terms](https://matchlock-esde.onrender.com/#terms)
 
 Open the full web app at `/#testnet` with an injected EVM wallet. Use separate disposable accounts on BSC testnet (chain 97). The offline walkthrough has no wallet access.
 
