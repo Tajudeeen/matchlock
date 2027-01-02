@@ -101,3 +101,14 @@ export function isSavedRound(value: unknown): value is Round {
     return false;
   }
 }
+
+export type InferenceRisk = { level: "high" | "medium" | "lower"; label: string; message: string };
+// Amounts are encrypted, but addresses, timing and participation are public.
+// Small cohorts let observers infer individual gifts from totals and refunds.
+export function inferenceRisk(donorCount: number): InferenceRisk {
+  if (!Number.isInteger(donorCount) || donorCount < 2)
+    return { level: "high", label: "High inference risk", message: "With fewer than two donors, totals and the sponsor refund can reveal the individual gift. Treat amounts as effectively public." };
+  if (donorCount < 5)
+    return { level: "medium", label: "Medium inference risk", message: "Small campaigns can reveal individual amounts by inference from public timing, participation and settlement totals. Invite at least five donors where possible." };
+  return { level: "lower", label: "Lower inference risk", message: "Amounts stay encrypted and a larger cohort makes inference harder, but addresses, timing and participation remain public. This is amount confidentiality, not anonymity." };
+}

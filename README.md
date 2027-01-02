@@ -1,5 +1,11 @@
 # Matchlock
 
+> **For judges:** [Try the sample, no wallet](https://matchlock-esde.onrender.com/#round) · [Preview a real testnet campaign](https://matchlock-esde.onrender.com/#testnet/0xaac34fb258ea5ef922310367f2814761e2ff2ef1e47a94398cab69849fba4cf8) · [Evidence](https://matchlock-esde.onrender.com/#evidence)
+>
+> **Evidence:** 9/9 unauthorised viewing requests denied · 13 encrypted references checked · 20 public transaction records (30 Dec 2026).
+>
+> **Limits, plainly:** BSC testnet, test tokens only. Amounts encrypted; addresses, timing and participation public. Small campaigns can reveal amounts by inference. One sponsor, one recipient, 1–50 invited donors, one-for-one match. Only vault-credited funds count. Gifts are final and the match can be zero.
+
 A sponsor can match donations without publishing individual gifts. On BNB Smart Chain testnet, Matchlock uses Zama FHE to calculate a one-for-one match, recipient payout and unused sponsor refund while amounts stay encrypted.
 
 **Who it fits** · One sponsor, one recipient and 1–50 invited donor wallets. The sponsor funds the budget before donations open. Addresses and deadlines are fixed at creation. Public sign-ups, multiple recipients and quadratic matching are outside this version.
